@@ -38,31 +38,31 @@ export default function Pagination({
   const endIdx = Math.min(currentPage * (itemsPerPage || 6), totalItems || 0);
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-8 mt-6 border-t border-slate-800/80">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-6 mt-6 border-t border-zinc-200 dark:border-zinc-800">
       {totalItems !== undefined && (
-        <span className="text-xs font-mono text-slate-400">
-          Showing <strong className="text-white">{startIdx}</strong>-
-          <strong className="text-white">{endIdx}</strong> of{" "}
-          <strong className="text-cyan-400">{totalItems}</strong> items
+        <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
+          Showing <strong className="text-zinc-900 dark:text-zinc-100">{startIdx}</strong>&ndash;
+          <strong className="text-zinc-900 dark:text-zinc-100">{endIdx}</strong> of{" "}
+          <strong className="text-blue-600 dark:text-blue-400">{totalItems}</strong>
         </span>
       )}
 
-      <div className="flex items-center gap-2">
-        {/* Previous Button */}
+      <div className="flex items-center gap-1.5">
         <button
+          type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-800 bg-[#0d1322] text-xs font-bold text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:border-cyan-400/40 hover:text-white transition-all shadow-sm"
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#181c22] text-xs font-medium text-zinc-700 dark:text-zinc-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
         >
-          <ChevronLeft size={16} /> Prev
+          <ChevronLeft size={15} />
+          <span>Prev</span>
         </button>
 
-        {/* Page Number Buttons */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           {pages.map((p, idx) => {
             if (p === "...") {
               return (
-                <span key={idx} className="px-2 text-xs font-mono text-slate-500">
+                <span key={idx} className="px-2 text-xs font-mono text-zinc-400">
                   ...
                 </span>
               );
@@ -71,11 +71,12 @@ export default function Pagination({
             return (
               <button
                 key={idx}
+                type="button"
                 onClick={() => onPageChange(Number(p))}
-                className={`w-9 h-9 rounded-xl text-xs font-mono font-bold transition-all ${
+                className={`w-9 h-9 rounded-lg text-xs font-mono font-semibold tabular-nums transition-colors ${
                   isCurrent
-                    ? "bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/20 font-black scale-105"
-                    : "border border-slate-800 bg-[#0d1322] text-slate-300 hover:border-slate-700 hover:text-white"
+                    ? "bg-blue-600 text-white"
+                    : "border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#181c22] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700"
                 }`}
               >
                 {p}
@@ -84,13 +85,14 @@ export default function Pagination({
           })}
         </div>
 
-        {/* Next Button */}
         <button
+          type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="flex items-center gap-1 px-3.5 py-2 rounded-xl border border-slate-800 bg-[#0d1322] text-xs font-bold text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed hover:border-cyan-400/40 hover:text-white transition-all shadow-sm"
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#181c22] text-xs font-medium text-zinc-700 dark:text-zinc-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
         >
-          Next <ChevronRight size={16} />
+          <span>Next</span>
+          <ChevronRight size={15} />
         </button>
       </div>
     </div>

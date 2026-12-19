@@ -35,6 +35,10 @@ import {
   Video,
   Star,
   Quote,
+  Award,
+  Sliders,
+  Youtube,
+  Cpu,
 } from "lucide-react";
 import {
   apiService,
@@ -45,6 +49,9 @@ import {
   BlogData,
   VentureData,
   ShowcaseVideoData,
+  SiteConfigData,
+  SkillGroupData,
+  AchievementData,
 } from "../services/api";
 import TechSelector from "./TechSelector";
 
@@ -54,12 +61,15 @@ interface AdminDashboardProps {
 
 type Tab =
   | "dashboard"
+  | "site"
   | "ventures"
   | "projects"
   | "showcase"
   | "blogs"
   | "companies"
   | "education"
+  | "skills"
+  | "achievements"
   | "references"
   | "hobbies"
   | "links"
@@ -71,6 +81,13 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   const [password, setPassword] = useState("");
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
   const [toast, setToast] = useState<string | null>(null);
+  const [errorToast, setErrorToast] = useState<string | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
 
   // Sub-view mode for clean list -> full create/edit screen flow
@@ -123,7 +140,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       setVentureForm((prev) => ({ ...prev, imageUrl: res.url }));
       showToast("Venture image uploaded!");
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      showError("Upload failed: " + err.message);
     } finally {
       setUploadingVentureImage(false);
     }
@@ -133,6 +150,13 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   const [educationList, setEducationList] = useState<ExperienceData[]>([]);
   const [references, setReferences] = useState<ReferenceData[]>([]);
   const [showcases, setShowcases] = useState<ShowcaseVideoData[]>([]);
+  const [achievements, setAchievements] = useState<AchievementData[]>([]);
+  const [skillGroups, setSkillGroups] = useState<SkillGroupData[]>(() =>
+    apiService.getInitialSkillGroups()
+  );
+  const [siteConfig, setSiteConfig] = useState<SiteConfigData>(() =>
+    apiService.getInitialSiteConfig()
+  );
   const [messages, setMessages] = useState<any[]>([]);
 
   // Editing Item IDs
@@ -140,13 +164,16 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   const [editingShowcaseId, setEditingShowcaseId] = useState<string | null>(null);
   const [editingBlogId, setEditingBlogId] = useState<string | null>(null);
   const [editingExperienceId, setEditingExperienceId] = useState<string | null>(null);
+  const [editingEducationId, setEditingEducationId] = useState<string | null>(null);
   const [editingReferenceId, setEditingReferenceId] = useState<string | null>(null);
+  const [editingAchievementId, setEditingAchievementId] = useState<string | null>(null);
 
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingBlogImage, setUploadingBlogImage] = useState(false);
   const [uploadingShowcaseVideo, setUploadingShowcaseVideo] = useState(false);
   const [uploadingReviewVideo, setUploadingReviewVideo] = useState(false);
   const [uploadingReviewAvatar, setUploadingReviewAvatar] = useState(false);
+  const [uploadingCertImage, setUploadingCertImage] = useState(false);
 
   // File upload handler for Projects
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,7 +185,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       setProjectForm((prev) => ({ ...prev, imageUrl: res.url }));
       showToast("Project cover image uploaded from device!");
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      showError("Upload failed: " + err.message);
     } finally {
       setUploadingImage(false);
     }
@@ -174,7 +201,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       setBlogForm((prev) => ({ ...prev, coverImage: res.url }));
       showToast("Article cover image uploaded from device!");
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      showError("Upload failed: " + err.message);
     } finally {
       setUploadingBlogImage(false);
     }
@@ -182,6 +209,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
 
   // Form States
   const [projectForm, setProjectForm] = useState<ProjectData>({
+    year: "2025",
     title: "",
     subtitle: "",
     description: "",
@@ -200,11 +228,38 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
     excerpt: "",
     content: "",
     coverImage: "",
+    youtubeUrl: "",
     tags: ["Flutter", "Architecture"],
     published: true,
     readingTime: "5 min read",
   });
   const [blogTagsInput, setBlogTagsInput] = useState("Flutter, Architecture");
+
+  const [achievementForm, setAchievementForm] = useState<AchievementData>({
+    title: "",
+    issuer: "",
+    date: "2025",
+    credentialId: "",
+    credentialUrl: "",
+    certificateImage: "",
+    category: "Certification",
+    description: "",
+  });
+
+  const handleAchievementImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setUploadingCertImage(true);
+    try {
+      const res = await apiService.uploadImage(token, file);
+      setAchievementForm((prev) => ({ ...prev, certificateImage: res.url }));
+      showToast("Certificate image uploaded!");
+    } catch (err: any) {
+      showError("Upload failed: " + err.message);
+    } finally {
+      setUploadingCertImage(false);
+    }
+  };
 
   const [companyForm, setCompanyForm] = useState<ExperienceData>({
     role: "",
@@ -257,7 +312,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       setShowcaseForm((prev) => ({ ...prev, videoFile: res.url }));
       showToast("Showcase video uploaded from device!");
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      showError("Upload failed: " + err.message);
     } finally {
       setUploadingShowcaseVideo(false);
     }
@@ -273,7 +328,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       setReferenceForm((prev) => ({ ...prev, videoUrl: res.url, videoType: "DEVICE" }));
       showToast("Client review video uploaded from device!");
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      showError("Upload failed: " + err.message);
     } finally {
       setUploadingReviewVideo(false);
     }
@@ -289,7 +344,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       setReferenceForm((prev) => ({ ...prev, avatarUrl: res.url }));
       showToast("Client avatar uploaded!");
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      showError("Upload failed: " + err.message);
     } finally {
       setUploadingReviewAvatar(false);
     }
@@ -315,32 +370,52 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   });
 
   const showToast = (msg: string) => {
+    setErrorToast(null);
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
+  };
+
+  const showError = (msg: string) => {
+    setToast(null);
+    setErrorToast(msg);
+    setTimeout(() => setErrorToast(null), 5000);
+  };
+
+  const requestConfirm = (
+    title: string,
+    message: string,
+    onConfirm: () => Promise<void> | void
+  ) => {
+    setConfirmDialog({ open: true, title, message, onConfirm });
   };
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [prof, projs, vnts, blgs, exps, edus, refs, shws, msgs] = await Promise.all([
+      const [prof, projs, vnts, blgs, allExps, refs, shws, achs, skls, cfg, msgs] = await Promise.all([
         apiService.getProfile(),
         apiService.getProjects(),
         apiService.getVentures(),
-        apiService.getBlogs(),
-        apiService.getExperiences("EXPERIENCE"),
-        apiService.getExperiences("EDUCATION"),
+        token ? apiService.getAdminBlogs(token) : apiService.getBlogs(),
+        apiService.getExperiences(),
         apiService.getReferences(),
         apiService.getShowcase(),
+        apiService.getAchievements(),
+        apiService.getSkillGroups(),
+        apiService.getSiteConfig(),
         token ? apiService.getMessages(token) : [],
       ]);
       if (prof) setProfile(prof);
       setProjects(projs);
       setVentures(vnts);
       setBlogs(blgs);
-      setExperiences(exps);
-      setEducationList(edus);
+      setExperiences((allExps || []).filter((e) => e.type !== "EDUCATION"));
+      setEducationList((allExps || []).filter((e) => e.type === "EDUCATION"));
       setReferences(refs);
       setShowcases(shws);
+      setAchievements(achs || []);
+      setSkillGroups(skls || []);
+      if (cfg) setSiteConfig(cfg);
       setMessages(msgs);
     } catch (e) {
       console.error(e);
@@ -371,7 +446,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       setPassword("");
       showToast("Signed in successfully");
     } catch (err: any) {
-      alert(err.message || "Invalid credentials");
+      showError(err.message || "Invalid credentials");
     } finally {
       setLoading(false);
     }
@@ -431,17 +506,19 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       const updated = await apiService.getVentures();
       setVentures(updated);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteVenture = async (id: string) => {
-    if (!token || !confirm("Delete this venture?")) return;
-    await apiService.deleteVenture(token, id);
-    setVentures(ventures.filter((v) => v.id !== id));
-    showToast("Venture removed");
+  const handleDeleteVenture = (id: string) => {
+    if (!token) return;
+    requestConfirm("Delete Venture", "Remove this venture from your portfolio?", async () => {
+      await apiService.deleteVenture(token, id);
+      setVentures((prev) => prev.filter((v) => v.id !== id));
+      showToast("Venture removed");
+    });
   };
 
   // --- PROJECT CRUD ---
@@ -466,6 +543,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   const openEditProjectForm = (p: ProjectData) => {
     setEditingProjectId(p.id || null);
     setProjectForm({
+      year: p.year || "2025",
       title: p.title,
       subtitle: p.subtitle || "",
       description: p.description,
@@ -497,17 +575,19 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       const updated = await apiService.getProjects();
       setProjects(updated);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteProject = async (id: string) => {
-    if (!token || !confirm("Are you sure you want to delete this project?")) return;
-    await apiService.deleteProject(token, id);
-    setProjects(projects.filter((p) => p.id !== id));
-    showToast("Project deleted");
+  const handleDeleteProject = (id: string) => {
+    if (!token) return;
+    requestConfirm("Delete Project", "Are you sure you want to delete this project?", async () => {
+      await apiService.deleteProject(token, id);
+      setProjects((prev) => prev.filter((p) => p.id !== id));
+      showToast("Project deleted");
+    });
   };
 
   // --- BLOG CRUD ---
@@ -518,6 +598,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       excerpt: "",
       content: "",
       coverImage: "",
+      youtubeUrl: "",
       tags: ["Flutter", "Engineering"],
       published: true,
       readingTime: "5 min read",
@@ -533,6 +614,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       excerpt: b.excerpt,
       content: b.content,
       coverImage: b.coverImage || "",
+      youtubeUrl: b.youtubeUrl || "",
       tags: b.tags || [],
       published: b.published ?? true,
       readingTime: b.readingTime || "5 min read",
@@ -555,20 +637,115 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
         showToast("Article published successfully");
       }
       setViewMode("list");
-      const updated = await apiService.getBlogs();
+      const updated = await apiService.getAdminBlogs(token);
       setBlogs(updated);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteBlog = async (id: string) => {
-    if (!token || !confirm("Are you sure you want to delete this article?")) return;
-    await apiService.deleteBlog(token, id);
-    setBlogs(blogs.filter((b) => b.id !== id));
-    showToast("Article removed");
+  const handleDeleteBlog = (id: string) => {
+    if (!token) return;
+    requestConfirm("Delete Article", "Are you sure you want to remove this article?", async () => {
+      await apiService.deleteBlog(token, id);
+      setBlogs((prev) => prev.filter((b) => b.id !== id));
+      showToast("Article removed");
+    });
+  };
+
+  // --- ACHIEVEMENTS / CERTIFICATES CRUD ---
+  const openNewAchievementForm = () => {
+    setEditingAchievementId(null);
+    setAchievementForm({
+      title: "",
+      issuer: "",
+      date: String(new Date().getFullYear()),
+      credentialId: "",
+      credentialUrl: "",
+      certificateImage: "",
+      category: "Certification",
+      description: "",
+    });
+    setViewMode("create");
+  };
+
+  const openEditAchievementForm = (a: AchievementData) => {
+    setEditingAchievementId(a.id || null);
+    setAchievementForm({
+      title: a.title,
+      issuer: a.issuer,
+      date: a.date,
+      credentialId: a.credentialId || "",
+      credentialUrl: a.credentialUrl || "",
+      certificateImage: a.certificateImage || "",
+      category: a.category || "Certification",
+      description: a.description,
+    });
+    setViewMode("edit");
+  };
+
+  const handleSaveAchievement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setLoading(true);
+    try {
+      if (editingAchievementId) {
+        await apiService.updateAchievement(token, editingAchievementId, achievementForm);
+        showToast("Certificate / achievement updated");
+      } else {
+        await apiService.createAchievement(token, achievementForm);
+        showToast("Certificate / achievement published");
+      }
+      setViewMode("list");
+      const updated = await apiService.getAchievements();
+      setAchievements(updated);
+    } catch (err: any) {
+      showError("Error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteAchievement = (id: string) => {
+    if (!token) return;
+    requestConfirm("Delete Certificate", "Remove this certificate or achievement?", async () => {
+      await apiService.deleteAchievement(token, id);
+      setAchievements((prev) => prev.filter((a) => a.id !== id));
+      showToast("Achievement removed");
+    });
+  };
+
+  // --- SITE CONFIG & SKILLS SAVE ---
+  const handleSaveSiteConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await apiService.updateSiteConfig(siteConfig, token || undefined);
+      setSuccessDialog({
+        open: true,
+        title: "Site Settings Saved!",
+        message: "Hero metrics, metadata strip, section titles, and footer CTA are now updated live.",
+      });
+    } catch (err: any) {
+      showError("Error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveSkillGroups = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await apiService.saveSkillGroups(skillGroups, token || undefined);
+      showToast("Skills matrix saved & synced live");
+    } catch (err: any) {
+      showError("Error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // --- COMPANY / EXPERIENCE CRUD ---
@@ -579,30 +756,56 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
     setViewMode("create");
   };
 
+  const openEditCompanyForm = (exp: ExperienceData) => {
+    setEditingExperienceId(exp.id || null);
+    setCompanyForm({
+      role: exp.role,
+      company: exp.company,
+      location: exp.location || "",
+      period: exp.period,
+      details: exp.details || [],
+      type: exp.type === "FREELANCE" ? "FREELANCE" : "EXPERIENCE",
+    });
+    setCompanyDetailsInput((exp.details || []).join("\n"));
+    setViewMode("edit");
+  };
+
   const handleSaveCompany = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
     setLoading(true);
     try {
       const details = companyDetailsInput.split("\n").map((d) => d.trim()).filter(Boolean);
-      await apiService.createExperience(token, { ...companyForm, details, type: "EXPERIENCE" });
-      showToast("Company experience saved");
+      const payload: ExperienceData = {
+        ...companyForm,
+        details,
+        type: companyForm.type === "FREELANCE" ? "FREELANCE" : "EXPERIENCE",
+      };
+      if (editingExperienceId) {
+        await apiService.updateExperience(token, editingExperienceId, payload);
+        showToast("Experience updated");
+      } else {
+        await apiService.createExperience(token, payload);
+        showToast("Experience saved");
+      }
       setViewMode("list");
-      const updated = await apiService.getExperiences("EXPERIENCE");
-      setExperiences(updated);
+      const updatedAll = await apiService.getExperiences();
+      setExperiences((updatedAll || []).filter((ex) => ex.type !== "EDUCATION"));
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteExperience = async (id: string) => {
-    if (!token || !confirm("Delete this entry?")) return;
-    await apiService.deleteExperience(token, id);
-    setExperiences(experiences.filter((e) => e.id !== id));
-    setEducationList(educationList.filter((e) => e.id !== id));
-    showToast("Entry removed");
+  const handleDeleteExperience = (id: string) => {
+    if (!token) return;
+    requestConfirm("Delete Entry", "Remove this career or education entry?", async () => {
+      await apiService.deleteExperience(token, id);
+      setExperiences((prev) => prev.filter((e) => e.id !== id));
+      setEducationList((prev) => prev.filter((e) => e.id !== id));
+      showToast("Entry removed");
+    });
   };
 
   // --- EDUCATION CRUD ---
@@ -661,7 +864,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       const updated = await apiService.getExperiences("EDUCATION");
       setEducationList(updated);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -711,17 +914,19 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       const updated = await apiService.getShowcase();
       setShowcases(updated);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteShowcase = async (id: string) => {
-    if (!token || !confirm("Delete this showcase item?")) return;
-    await apiService.deleteShowcase(token, id);
-    setShowcases(showcases.filter((s) => s.id !== id));
-    showToast("Showcase video removed");
+  const handleDeleteShowcase = (id: string) => {
+    if (!token) return;
+    requestConfirm("Delete Showcase", "Delete this showcase item?", async () => {
+      await apiService.deleteShowcase(token, id);
+      setShowcases((prev) => prev.filter((s) => s.id !== id));
+      showToast("Showcase video removed");
+    });
   };
 
   // --- CLIENT REVIEWS / REFERENCES CRUD ---
@@ -775,17 +980,19 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       const updated = await apiService.getReferences();
       setReferences(updated);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteReference = async (id: string) => {
-    if (!token || !confirm("Delete review?")) return;
-    await apiService.deleteReference(token, id);
-    setReferences(references.filter((r) => r.id !== id));
-    showToast("Review removed");
+  const handleDeleteReference = (id: string) => {
+    if (!token) return;
+    requestConfirm("Delete Review", "Remove this client review?", async () => {
+      await apiService.deleteReference(token, id);
+      setReferences((prev) => prev.filter((r) => r.id !== id));
+      showToast("Review removed");
+    });
   };
 
   // --- HOBBIES ---
@@ -820,7 +1027,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       });
       showToast("Profile & Links saved");
     } catch (err: any) {
-      alert("Error: " + err.message);
+      showError("Error: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -836,27 +1043,34 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-[#090d16] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-slate-100">
+      <div className="min-h-screen bg-[#121518] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-zinc-100">
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
           <div className="flex justify-center items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white font-black text-2xl shadow-xl shadow-cyan-500/20">
+            <div className="w-11 h-11 rounded-2xl bg-[#b4c6ff] flex items-center justify-center text-[#10141c] font-black text-2xl">
               R
             </div>
-            <span className="text-2xl font-black tracking-tight text-white">RakibulHR.Studio</span>
+            <span className="display-title text-2xl font-bold tracking-tight text-zinc-50">
+              RakibulHR.Studio
+            </span>
           </div>
-          <h2 className="mt-6 text-center text-3xl font-black tracking-tight text-white">
+          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-zinc-50">
             Admin Authentication
           </h2>
-          <p className="mt-2 text-center text-sm text-slate-400">
-            Secure Full-Control Portfolio CMS
+          <p className="mt-2 text-center text-sm text-zinc-400">
+            Full-Control Portfolio CMS
           </p>
         </div>
 
         <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-[#111827] py-8 px-6 shadow-2xl rounded-3xl sm:px-10 border border-slate-800">
+          <div className="bg-[#181c22] py-8 px-6 rounded-2xl sm:px-10 border border-white/[0.08]">
+            {errorToast && (
+              <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-950/40 px-4 py-2.5 text-xs font-medium text-rose-300">
+                {errorToast}
+              </div>
+            )}
             <form onSubmit={handleLogin} className="space-y-5">
               <div>
-                <label className="block text-xs font-mono font-bold tracking-wider uppercase text-slate-400">
+                <label className="block text-xs font-mono font-bold tracking-wider uppercase text-zinc-400">
                   Email Address
                 </label>
                 <input
@@ -865,12 +1079,12 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@rakibulhr.dev"
-                  className="mt-1.5 block w-full rounded-xl bg-[#090d16] border border-slate-800 px-4 py-3 text-sm text-white placeholder-slate-600 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                  className="mt-1.5 block w-full rounded-xl bg-[#121518] border border-white/10 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#b4c6ff] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-mono font-bold tracking-wider uppercase text-slate-400">
+                <label className="block text-xs font-mono font-bold tracking-wider uppercase text-zinc-400">
                   Password
                 </label>
                 <input
@@ -879,14 +1093,14 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="mt-1.5 block w-full rounded-xl bg-[#090d16] border border-slate-800 px-4 py-3 text-sm text-white placeholder-slate-600 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                  className="mt-1.5 block w-full rounded-xl bg-[#121518] border border-white/10 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#b4c6ff] focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex justify-center py-3.5 px-4 rounded-xl shadow-lg shadow-cyan-500/20 text-sm font-extrabold text-slate-950 bg-cyan-400 hover:bg-cyan-300 focus:outline-none transition-all disabled:opacity-50"
+                className="w-full flex justify-center py-3 px-4 rounded-full text-sm font-semibold text-[#10141c] bg-[#b4c6ff] hover:bg-[#c8d6ff] focus:outline-none transition-colors disabled:opacity-50"
               >
                 {loading ? "Verifying..." : "Sign in to Dashboard"}
               </button>
@@ -894,7 +1108,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full text-center text-xs text-slate-500 hover:text-slate-300 font-medium"
+                className="w-full text-center text-xs text-zinc-400 hover:text-zinc-200 font-medium"
               >
                 ← Back to Public Website
               </button>
@@ -906,37 +1120,39 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#070b14] flex text-slate-100 font-sans antialiased selection:bg-cyan-500/30">
+    <div className="min-h-screen bg-[#121518] flex text-zinc-100 font-sans antialiased selection:bg-[#b4c6ff]/30">
       {/* Sidebar Navigation */}
-      <aside className="w-64 bg-[#0d1322] border-r border-slate-800/80 flex flex-col justify-between shrink-0 shadow-2xl z-20">
+      <aside className="w-64 bg-[#181c22] border-r border-white/[0.08] flex flex-col justify-between shrink-0 z-20">
         <div>
           {/* Brand Header */}
-          <div className="h-20 flex items-center justify-between px-6 border-b border-slate-800/60">
+          <div className="h-20 flex items-center justify-between px-6 border-b border-white/[0.08]">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-slate-950 font-black text-lg shadow-md shadow-cyan-500/30">
+              <div className="w-9 h-9 rounded-xl bg-[#b4c6ff] flex items-center justify-center text-[#10141c] font-black text-lg">
                 R
               </div>
               <div>
-                <span className="font-black text-white text-base tracking-tight block">RakibulHR</span>
-                <span className="text-[10px] font-mono text-cyan-400 block -mt-0.5">Control Studio</span>
+                <span className="font-bold text-zinc-50 text-base tracking-tight block">RakibulHR</span>
+                <span className="text-[10px] font-mono text-[#b4c6ff] block -mt-0.5">Control Studio</span>
               </div>
             </div>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Connected" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400" title="Synced" />
           </div>
 
           {/* Navigation Links */}
           <div className="p-4 space-y-1">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3.5 mb-2 block">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500 px-3.5 mb-2 block">
               Menu
             </span>
             {[
               { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-              { id: "ventures", label: `In-House Ventures (${ventures.length})`, icon: Flame },
-              { id: "projects", label: `Projects (${projects.length})`, icon: FolderGit2 },
-              { id: "showcase", label: `Showcase Videos (${showcases.length})`, icon: Video },
-              { id: "blogs", label: `Articles / Blog (${blogs.length})`, icon: BookOpen },
-              { id: "companies", label: `Companies (${experiences.length})`, icon: Briefcase },
+              { id: "site", label: "Hero, Stats & Footer CTA", icon: Sliders },
+              { id: "companies", label: `Career Arc (${experiences.length})`, icon: Briefcase },
               { id: "education", label: `Education (${educationList.length})`, icon: GraduationCap },
+              { id: "skills", label: `Skills Matrix (${skillGroups.length})`, icon: Cpu },
+              { id: "projects", label: `Work / Projects (${projects.length})`, icon: FolderGit2 },
+              { id: "ventures", label: `In-House Ventures (${ventures.length})`, icon: Flame },
+              { id: "achievements", label: `Achievements (${achievements.length})`, icon: Award },
+              { id: "blogs", label: `Writing & YouTube (${blogs.length})`, icon: BookOpen },
               { id: "references", label: `Client Reviews (${references.length})`, icon: Users },
               { id: "hobbies", label: `Hobbies (${profile.hobbies?.length || 0})`, icon: Heart },
               { id: "links", label: "Profile & Links", icon: Globe },
@@ -950,8 +1166,8 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                   onClick={() => switchTab(item.id as Tab)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     isActive
-                      ? "bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-400/20 font-extrabold"
-                      : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
+                      ? "bg-[#b4c6ff] text-[#10141c] font-semibold"
+                      : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
                   }`}
                 >
                   <Icon size={16} />
@@ -963,12 +1179,12 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
         </div>
 
         {/* Sidebar Bottom Controls */}
-        <div className="p-4 border-t border-slate-800/60 space-y-2">
+        <div className="p-4 border-t border-white/[0.08] space-y-2">
           <button
             onClick={onClose}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold text-white bg-slate-800/80 hover:bg-slate-700/80 rounded-xl transition-all"
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-semibold text-zinc-100 bg-white/[0.06] hover:bg-white/[0.1] rounded-xl transition-all"
           >
-            <ArrowUpRight size={14} className="text-cyan-400" /> View Live Website
+            <ArrowUpRight size={14} className="text-[#b4c6ff]" /> View Live Website
           </button>
           <button
             onClick={handleLogout}
@@ -982,17 +1198,17 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       {/* Main Panel Content Area */}
       <div className="flex-1 flex flex-col overflow-y-auto">
         {/* Top Header Navbar */}
-        <header className="h-20 bg-[#0d1322]/80 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between px-8 sticky top-0 z-10">
+        <header className="h-20 bg-[#181c22]/90 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between px-8 sticky top-0 z-10">
           <div className="flex items-center gap-3">
-            {viewMode !== "list" && activeTab !== "dashboard" && activeTab !== "links" && activeTab !== "hobbies" && (
+            {viewMode !== "list" && activeTab !== "dashboard" && activeTab !== "links" && activeTab !== "hobbies" && activeTab !== "site" && activeTab !== "skills" && (
               <button
                 onClick={() => setViewMode("list")}
-                className="flex items-center gap-1.5 text-xs font-bold text-cyan-400 hover:text-cyan-300 mr-2 py-1.5 px-3 rounded-lg bg-cyan-950/40 border border-cyan-800/50"
+                className="flex items-center gap-1.5 text-xs font-bold text-[#b4c6ff] hover:text-zinc-100 mr-2 py-1.5 px-3 rounded-lg bg-[#b4c6ff]/10 border border-[#b4c6ff]/30"
               >
                 <ArrowLeft size={14} /> Back to List
               </button>
             )}
-            <h1 className="text-xl font-black text-white capitalize tracking-tight">
+            <h1 className="text-xl font-bold text-zinc-50 capitalize tracking-tight">
               {activeTab === "dashboard"
                 ? "Overview & Metrics"
                 : viewMode === "create"
@@ -1005,18 +1221,24 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
 
           <div className="flex items-center gap-4">
             {toast && (
-              <div className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-bold shadow-lg animate-fade-in">
+              <div className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-bold">
                 <CheckCircle2 size={15} />
                 <span>{toast}</span>
               </div>
             )}
-            <div className="flex items-center gap-3 border-l border-slate-800 pl-4">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 text-slate-950 flex items-center justify-center text-xs font-black shadow-md">
+            {errorToast && (
+              <div className="flex items-center gap-2 px-3.5 py-1.5 bg-rose-950/80 border border-rose-500/40 text-rose-300 rounded-xl text-xs font-bold">
+                <X size={15} />
+                <span>{errorToast}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-3 border-l border-white/[0.08] pl-4">
+              <div className="w-9 h-9 rounded-full bg-[#b4c6ff] text-[#10141c] flex items-center justify-center text-xs font-black">
                 RH
               </div>
               <div>
-                <p className="text-xs font-bold text-white">Rakibul Hasan</p>
-                <p className="text-[10px] text-cyan-400 font-mono">Super Admin</p>
+                <p className="text-xs font-bold text-zinc-50">Rakibul Hasan</p>
+                <p className="text-[10px] text-[#b4c6ff] font-mono">Super Admin</p>
               </div>
             </div>
           </div>
@@ -1049,7 +1271,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                       </div>
                       <div className="mt-5">
                         <span className="text-3xl font-black text-white">{stat.value}</span>
-                        <span className="block text-xs font-medium text-slate-500 mt-1">Active in PostgreSQL</span>
+                        <span className="block text-xs font-medium text-slate-500 mt-1">Synced &amp; Live</span>
                       </div>
                     </div>
                   );
@@ -1568,8 +1790,8 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                   </div>
 
                   <form onSubmit={handleSaveProject} className="space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                      <div className="lg:col-span-2">
                         <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
                           Project Title *
                         </label>
@@ -1583,6 +1805,30 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                         />
                       </div>
                       <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
+                          Impact Metric / Highlight
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 95% shared code or 20k+ users"
+                          value={projectForm.subtitle || ""}
+                          onChange={(e) => setProjectForm({ ...projectForm, subtitle: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
+                          Year
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="2025"
+                          value={projectForm.year || ""}
+                          onChange={(e) => setProjectForm({ ...projectForm, year: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                      <div className="lg:col-span-2">
                         <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
                           Category *
                         </label>
@@ -2023,11 +2269,27 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                       blogs.map((b) => (
                         <div key={b.id} className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-slate-700 transition-all">
                           <div>
-                            <div className="flex justify-between items-start">
-                              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-                                {b.readingTime || "5 min read"}
-                              </span>
-                              <div className="flex items-center gap-1">
+                            <div className="flex justify-between items-start gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                                  {b.readingTime || "5 min read"}
+                                </span>
+                                {b.published === false ? (
+                                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded-lg">
+                                    Draft
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#b4c6ff] bg-[#b4c6ff]/10 border border-[#b4c6ff]/20 px-2 py-1 rounded-lg">
+                                    Published
+                                  </span>
+                                )}
+                                {b.youtubeUrl && (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-rose-300 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-lg">
+                                    <Youtube size={11} /> Video
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
                                 <button
                                   onClick={() => openEditBlogForm(b)}
                                   className="text-slate-400 hover:text-cyan-400 p-1 rounded-lg hover:bg-slate-800 transition-colors"
@@ -2099,6 +2361,46 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                           onChange={(e) => setBlogTagsInput(e.target.value)}
                           className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
                         />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-rose-400 mb-1.5 uppercase flex items-center gap-1.5">
+                          <Youtube size={14} /> Attached YouTube Link
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://www.youtube.com/watch?v=..."
+                          value={blogForm.youtubeUrl || ""}
+                          onChange={(e) => setBlogForm({ ...blogForm, youtubeUrl: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-rose-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
+                          Reading Time
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="5 min read"
+                          value={blogForm.readingTime || ""}
+                          onChange={(e) => setBlogForm({ ...blogForm, readingTime: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                      <div className="flex items-end">
+                        <label className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#090d16] border border-slate-800 cursor-pointer">
+                          <span className="text-xs font-mono font-bold text-slate-300 uppercase">
+                            Status: {blogForm.published !== false ? "Published" : "Draft"}
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={blogForm.published !== false}
+                            onChange={(e) => setBlogForm({ ...blogForm, published: e.target.checked })}
+                            className="h-4 w-4 accent-[#b4c6ff]"
+                          />
+                        </label>
                       </div>
                     </div>
 
@@ -2248,17 +2550,32 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                       experiences.map((exp) => (
                         <div key={exp.id} className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-5 flex justify-between items-center shadow-xl">
                           <div>
-                            <h4 className="font-extrabold text-white text-base">
-                              {exp.role} <span className="text-cyan-400 font-normal">at {exp.company}</span>
-                            </h4>
-                            <p className="text-xs text-slate-400 font-mono mt-0.5">{exp.period} • {exp.location}</p>
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-extrabold text-white text-base">
+                                {exp.role} <span className="text-cyan-400 font-normal">at {exp.company}</span>
+                              </h4>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-300">
+                                {exp.type === "FREELANCE" ? "Consulting" : "Full-Time"}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-400 font-mono mt-0.5">{exp.period}{exp.location ? ` • ${exp.location}` : ""}</p>
                           </div>
-                          <button
-                            onClick={() => exp.id && handleDeleteExperience(exp.id)}
-                            className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg transition-colors"
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => openEditCompanyForm(exp)}
+                              className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-cyan-950/30 rounded-lg transition-colors"
+                              title="Edit experience"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                            <button
+                              onClick={() => exp.id && handleDeleteExperience(exp.id)}
+                              className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg transition-colors"
+                              title="Delete experience"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
                         </div>
                       ))
                     )}
@@ -2268,8 +2585,10 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                 <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-2xl space-y-6 animate-fade-in">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-5">
                     <div>
-                      <h3 className="text-xl font-black text-white">Add Work Experience</h3>
-                      <p className="text-xs text-slate-400 mt-1">Specify role responsibilities and duration</p>
+                      <h3 className="text-xl font-black text-white">
+                        {editingExperienceId ? "Edit Work Experience" : "Add Work Experience"}
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1">Specify role responsibilities, employment type, and timeline duration</p>
                     </div>
                     <button onClick={() => setViewMode("list")} className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800">
                       <X size={20} />
@@ -2277,7 +2596,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                   </div>
 
                   <form onSubmit={handleSaveCompany} className="space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                       <div>
                         <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Role / Title *</label>
                         <input
@@ -2299,6 +2618,17 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                           onChange={(e) => setCompanyForm({ ...companyForm, company: e.target.value })}
                           className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Track Type *</label>
+                        <select
+                          value={companyForm.type}
+                          onChange={(e) => setCompanyForm({ ...companyForm, type: e.target.value as "EXPERIENCE" | "FREELANCE" })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        >
+                          <option value="EXPERIENCE">Full-Time Role</option>
+                          <option value="FREELANCE">Consulting / Freelance</option>
+                        </select>
                       </div>
                     </div>
 
@@ -3031,7 +3361,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                             clearInterval(progressTimer);
                             setCvUploading(false);
                             setCvProgress(0);
-                            alert("CV Upload Failed: " + err.message);
+                            showError("CV Upload Failed: " + err.message);
                           }
                         }}
                       />
@@ -3116,7 +3446,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                             clearInterval(progressTimer);
                             setPhotoUploading(false);
                             setPhotoProgress(0);
-                            alert("Photo Upload Failed: " + err.message);
+                            showError("Photo Upload Failed: " + err.message);
                           }
                         }}
                       />
@@ -3132,6 +3462,466 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                   Save
                 </button>
               </form>
+            </div>
+          )}
+
+          {/* TAB: SITE & HERO SETTINGS */}
+          {activeTab === "site" && (
+            <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-xl space-y-6">
+              <div>
+                <h3 className="text-lg font-black text-white">Hero, Metadata, Section Titles &amp; Footer CTA</h3>
+                <p className="text-xs text-slate-400 mt-1">Dynamically control every label, career metric, and banner text across Home, Work, Writing, and Footer</p>
+              </div>
+
+              <form onSubmit={handleSaveSiteConfig} className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Header Role Tag</label>
+                    <input
+                      type="text"
+                      value={siteConfig.headerRoleTag}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, headerRoleTag: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Availability Badge</label>
+                    <input
+                      type="text"
+                      value={siteConfig.availabilityText}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, availabilityText: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Current Company / Role Suffix</label>
+                    <input
+                      type="text"
+                      value={siteConfig.roleCompany}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, roleCompany: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Experience</label>
+                    <input
+                      type="text"
+                      value={siteConfig.metaExperience}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, metaExperience: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Domains</label>
+                    <input
+                      type="text"
+                      value={siteConfig.metaDomains}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, metaDomains: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Stack</label>
+                    <input
+                      type="text"
+                      value={siteConfig.metaStack}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, metaStack: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Based In</label>
+                    <input
+                      type="text"
+                      value={siteConfig.metaLocation}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, metaLocation: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="block text-xs font-mono font-bold text-cyan-400 uppercase">4 Hero Metric Cards</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {siteConfig.heroMetrics.map((m, idx) => (
+                      <div key={idx} className="p-4 rounded-xl bg-[#090d16] border border-slate-800 space-y-2.5">
+                        <input
+                          type="text"
+                          value={m.value}
+                          placeholder="5+ Years"
+                          onChange={(e) => {
+                            const next = [...siteConfig.heroMetrics];
+                            next[idx] = { ...next[idx], value: e.target.value };
+                            setSiteConfig({ ...siteConfig, heroMetrics: next });
+                          }}
+                          className="w-full bg-[#0f172a] border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-cyan-400"
+                        />
+                        <input
+                          type="text"
+                          value={m.caption}
+                          placeholder="production engineering"
+                          onChange={(e) => {
+                            const next = [...siteConfig.heroMetrics];
+                            next[idx] = { ...next[idx], caption: e.target.value };
+                            setSiteConfig({ ...siteConfig, heroMetrics: next });
+                          }}
+                          className="w-full bg-[#0f172a] border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Career Arc Section Heading</label>
+                    <input
+                      type="text"
+                      value={siteConfig.careerTitle}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, careerTitle: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Selected Work Heading</label>
+                    <input
+                      type="text"
+                      value={siteConfig.workTitle}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, workTitle: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Footer CTA Title</label>
+                    <input
+                      type="text"
+                      value={siteConfig.ctaTitle}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, ctaTitle: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Footer CTA Subtitle</label>
+                    <input
+                      type="text"
+                      value={siteConfig.ctaSubtitle}
+                      onChange={(e) => setSiteConfig({ ...siteConfig, ctaSubtitle: e.target.value })}
+                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-7 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-cyan-400/20"
+                >
+                  Save Site Configuration
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* TAB: SKILLS MATRIX */}
+          {activeTab === "skills" && (
+            <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-xl space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-black text-white">Skills Matrix &amp; Categories</h3>
+                  <p className="text-xs text-slate-400 mt-1">Manage skill groups displayed on Home and Resume pages</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSkillGroups([
+                      ...skillGroups,
+                      { id: `skill-${Date.now()}`, title: "New Category", description: "Core tools & frameworks.", items: ["Flutter"] },
+                    ])
+                  }
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs"
+                >
+                  <Plus size={15} /> Add Skill Group
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveSkillGroups} className="space-y-4">
+                {skillGroups.map((group, gIdx) => (
+                  <div key={group.id || gIdx} className="p-5 rounded-2xl bg-[#090d16] border border-slate-800 space-y-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                        <div>
+                          <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Category Title</label>
+                          <input
+                            type="text"
+                            value={group.title}
+                            onChange={(e) => {
+                              const next = [...skillGroups];
+                              next[gIdx] = { ...next[gIdx], title: e.target.value };
+                              setSkillGroups(next);
+                            }}
+                            className="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Short Description</label>
+                          <input
+                            type="text"
+                            value={group.description}
+                            onChange={(e) => {
+                              const next = [...skillGroups];
+                              next[gIdx] = { ...next[gIdx], description: e.target.value };
+                              setSkillGroups(next);
+                            }}
+                            className="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSkillGroups(skillGroups.filter((_, i) => i !== gIdx))}
+                        className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Skills (Comma-Separated)</label>
+                      <input
+                        type="text"
+                        value={group.items.join(", ")}
+                        onChange={(e) => {
+                          const next = [...skillGroups];
+                          next[gIdx] = {
+                            ...next[gIdx],
+                            items: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                          };
+                          setSkillGroups(next);
+                        }}
+                        className="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-7 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-cyan-400/20"
+                >
+                  Save Skills Matrix
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* TAB: ACHIEVEMENTS & CERTIFICATES */}
+          {activeTab === "achievements" && (
+            <div className="space-y-6">
+              {viewMode === "list" ? (
+                <>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#0f172a] border border-slate-800/80 p-5 rounded-2xl shadow-xl">
+                    <div>
+                      <h3 className="text-lg font-black text-white tracking-tight">Achievements &amp; Certificates</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">Post certificates, honors, awards, and verification details</p>
+                    </div>
+                    <button
+                      onClick={openNewAchievementForm}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-cyan-400/20"
+                    >
+                      <Plus size={16} /> Add Certificate / Award
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {achievements.length === 0 ? (
+                      <div className="md:col-span-2 bg-[#0f172a] border border-slate-800/80 p-12 text-center text-slate-500 rounded-2xl">
+                        No certificates or achievements posted yet.
+                      </div>
+                    ) : (
+                      achievements.map((ach) => (
+                        <div key={ach.id} className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-5 flex justify-between items-start gap-4 shadow-xl">
+                          <div className="space-y-1.5 min-w-0">
+                            <span className="text-[10px] font-mono uppercase text-cyan-400">
+                              {ach.category || "Certification"} · {ach.date}
+                            </span>
+                            <h4 className="font-extrabold text-white text-base">{ach.title}</h4>
+                            <p className="text-xs text-slate-400">{ach.issuer}</p>
+                            <p className="text-xs text-slate-400 line-clamp-2">{ach.description}</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              onClick={() => openEditAchievementForm(ach)}
+                              className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-cyan-950/30 rounded-lg"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                            <button
+                              onClick={() => ach.id && handleDeleteAchievement(ach.id)}
+                              className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-2xl space-y-6">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-5">
+                    <div>
+                      <h3 className="text-xl font-black text-white">
+                        {editingAchievementId ? "Edit Certificate / Achievement" : "Post Certificate / Achievement"}
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1">Attach certificate image, issuer details, credential ID, and summary</p>
+                    </div>
+                    <button onClick={() => setViewMode("list")} className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800">
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveAchievement} className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Certificate / Achievement Title *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Associate Android Developer"
+                          value={achievementForm.title}
+                          onChange={(e) => setAchievementForm({ ...achievementForm, title: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Issuing Organization *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Google / Coursera / RUET"
+                          value={achievementForm.issuer}
+                          onChange={(e) => setAchievementForm({ ...achievementForm, issuer: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Category</label>
+                        <select
+                          value={achievementForm.category || "Certification"}
+                          onChange={(e) => setAchievementForm({ ...achievementForm, category: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        >
+                          <option value="Certification">Certification</option>
+                          <option value="Academic Distinction">Academic Distinction</option>
+                          <option value="Award">Award</option>
+                          <option value="Scholarship">Scholarship</option>
+                          <option value="Engineering Milestone">Engineering Milestone</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Issue Date *</label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Mar 2025"
+                          value={achievementForm.date}
+                          onChange={(e) => setAchievementForm({ ...achievementForm, date: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Credential ID (Optional)</label>
+                        <input
+                          type="text"
+                          placeholder="CERT-2025-01"
+                          value={achievementForm.credentialId || ""}
+                          onChange={(e) => setAchievementForm({ ...achievementForm, credentialId: e.target.value })}
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Verification URL (Optional)</label>
+                      <input
+                        type="url"
+                        placeholder="https://www.credential.net/..."
+                        value={achievementForm.credentialUrl || ""}
+                        onChange={(e) => setAchievementForm({ ...achievementForm, credentialUrl: e.target.value })}
+                        className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+
+                    {/* Certificate Image Upload or URL */}
+                    <div className="p-5 rounded-2xl bg-[#090d16] border border-slate-800 space-y-3">
+                      <label className="block text-xs font-mono font-bold text-cyan-400 uppercase">Certificate Image / Scan</label>
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <input
+                          type="text"
+                          placeholder="Paste certificate image URL or upload ->"
+                          value={achievementForm.certificateImage || ""}
+                          onChange={(e) => setAchievementForm({ ...achievementForm, certificateImage: e.target.value })}
+                          className="flex-1 bg-[#0f172a] border border-slate-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                        />
+                        <label className="cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 rounded-xl text-xs font-bold shrink-0">
+                          {uploadingCertImage ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                          <span>{uploadingCertImage ? "Uploading..." : "Upload Certificate"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={uploadingCertImage}
+                            onChange={handleAchievementImageUpload}
+                          />
+                        </label>
+                      </div>
+                      {achievementForm.certificateImage && (
+                        <img
+                          src={achievementForm.certificateImage}
+                          alt="Certificate preview"
+                          className="max-h-40 rounded-xl border border-slate-800 object-contain"
+                        />
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Full Details &amp; Highlights *</label>
+                      <textarea
+                        rows={4}
+                        required
+                        placeholder="Describe what you accomplished, coursework, honors, or impact..."
+                        value={achievementForm.description}
+                        onChange={(e) => setAchievementForm({ ...achievementForm, description: e.target.value })}
+                        className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-3 pt-4 border-t border-slate-800">
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="px-7 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all"
+                      >
+                        Save Certificate
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("list")}
+                        className="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
             </div>
           )}
 
@@ -3175,23 +3965,65 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
         </main>
       </div>
 
+      {/* In-App Confirmation Modal */}
+      {confirmDialog?.open && (
+        <div
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setConfirmDialog(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="bg-[#181c22] border border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <h4 className="text-lg font-bold text-zinc-50">{confirmDialog.title}</h4>
+              <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                {confirmDialog.message}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDialog(null)}
+                className="px-4 py-2 rounded-lg border border-white/10 text-xs font-semibold text-zinc-300 hover:bg-white/5"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const fn = confirmDialog.onConfirm;
+                  setConfirmDialog(null);
+                  await fn();
+                }}
+                className="px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modern Feedback Dialog (Upload Complete & Saved Successfully) */}
       {successDialog.open && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="bg-[#0f172a] border border-cyan-500/40 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl text-center space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/10">
+          <div className="bg-[#181c22] border border-[#b4c6ff]/30 rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-2xl text-center space-y-4">
+            <div className="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto">
               <CheckCircle2 size={28} />
             </div>
             <div>
-              <h4 className="text-xl font-black text-white">{successDialog.title}</h4>
-              <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+              <h4 className="text-xl font-bold text-zinc-50">{successDialog.title}</h4>
+              <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
                 {successDialog.message}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSuccessDialog({ open: false, title: "", message: "" })}
-              className="w-full py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs transition-all shadow-md shadow-cyan-400/20"
+              className="w-full py-2.5 rounded-full bg-[#b4c6ff] hover:bg-[#c8d6ff] text-[#10141c] font-semibold text-xs transition-colors"
             >
               Okay
             </button>

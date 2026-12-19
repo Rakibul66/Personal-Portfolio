@@ -11,6 +11,8 @@ import { BlogsModule } from './blogs/blogs.module';
 import { UploadModule } from './upload/upload.module';
 import { VenturesModule } from './ventures/ventures.module';
 import { ShowcaseModule } from './showcase/showcase.module';
+import { AchievementsModule } from './achievements/achievements.module';
+import { SiteConfigModule } from './site-config/site-config.module';
 
 @Module({
   imports: [
@@ -25,6 +27,8 @@ import { ShowcaseModule } from './showcase/showcase.module';
     MessagesModule,
     SkillsModule,
     UploadModule,
+    AchievementsModule,
+    SiteConfigModule,
   ],
   controllers: [AppController],
 })

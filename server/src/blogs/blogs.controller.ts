@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { BlogsService } from './blogs.service';
+import { CreateBlogDto, UpdateBlogDto } from './dto/blog.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('blogs')
@@ -24,14 +25,14 @@ export class BlogsController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  create(@Body() body: any) {
-    return this.blogsService.create(body);
+  create(@Body() dto: CreateBlogDto) {
+    return this.blogsService.create(dto);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.blogsService.update(id, body);
+  update(@Param('id') id: string, @Body() dto: UpdateBlogDto) {
+    return this.blogsService.update(id, dto);
   }
 
   @Delete(':id')

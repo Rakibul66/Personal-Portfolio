@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Play, ChevronLeft, ChevronRight, Video, Sparkles, X } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Autoplay, Pagination } from "swiper/modules";
-import { ShowcaseVideoData } from "../../services/api";
+import { ShowcaseVideoData, DEFAULT_PROJECT_THUMBNAIL } from "../../services/api";
 
 type ShowcaseSectionProps = {
   videos: ShowcaseVideoData[];
@@ -72,7 +72,7 @@ export default function ShowcaseSection({ videos }: ShowcaseSectionProps) {
             item.thumbnail ||
             (ytId
               ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
-              : "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&q=80");
+              : DEFAULT_PROJECT_THUMBNAIL);
 
           return (
             <SwiperSlide key={item.id || item.title}>

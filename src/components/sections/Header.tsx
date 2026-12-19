@@ -1,59 +1,65 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Github, Linkedin, Mail, Sun, Moon, Sparkles } from "lucide-react";
-import { ProfileData } from "../../services/api";
-import { useTheme } from "../../context/ThemeContext";
+import { Menu, X } from "lucide-react";
+import { ProfileData, SiteConfigData } from "../../services/api";
 
 type HeaderProps = {
   brandName?: string;
   profile?: ProfileData | null;
+  siteConfig?: SiteConfigData | null;
 };
 
-export default function Header({ brandName, profile }: HeaderProps) {
+export default function Header({ brandName, profile, siteConfig }: HeaderProps) {
   const location = useLocation();
-  const { theme, toggleTheme } = useTheme();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { label: "Home", path: "/" },
-    { label: "Projects", path: "/projects" },
-    { label: "Ventures", path: "/ventures" },
-    { label: "Articles", path: "/blog" },
-    { label: "Contact", path: "/contact" },
+    { label: "Overview", path: "/" },
+    { label: "Work", path: "/projects" },
+    { label: "Writing", path: "/blog" },
+    { label: "Resume", path: "/resume" },
+    { label: "Achievements", path: "/achievements" },
   ];
 
-  const socialLinks = [];
-  if (profile?.linkedinUrl) {
-    socialLinks.push({ href: profile.linkedinUrl, icon: Linkedin, label: "LinkedIn" });
-  }
-  if (profile?.githubUrl) {
-    socialLinks.push({ href: profile.githubUrl, icon: Github, label: "GitHub" });
-  }
-  if (profile?.email) {
-    socialLinks.push({ href: `mailto:${profile.email}`, icon: Mail, label: "Email" });
-  }
-
-  // Derive display brand strictly from profile data
-  const displayName = profile?.name || brandName || "";
+  const fullName = profile?.name || brandName || "MD. Rakibul Hasan";
+  const shortBrand = fullName.includes("Rakibul") ? "Rakibul" : fullName;
+  const roleTag = siteConfig?.headerRoleTag || "mobile architect";
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 bg-[#020617]/70 backdrop-blur-xl border-b border-white/[0.04] transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="h-16 sm:h-20 flex justify-between items-center">
-          {/* Left section intentionally kept blank */}
-          <div className="w-10"></div>
+    <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#121518]/90 backdrop-blur-md">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+        {/* Zone 1: Brand Wordmark + Mono Role Tag */}
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
+        >
+          <span className="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-50">
+            {shortBrand}
+          </span>
+          <span aria-hidden="true" className="text-zinc-600 font-mono text-xs">
+            /
+          </span>
+          <span className="font-mono text-xs text-zinc-400">
+            {roleTag}
+          </span>
+        </Link>
 
-          {/* Navigation Links - centered seamless on background */}
-          <nav className="hidden md:flex items-center gap-1 bg-slate-100/90 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-full px-2.5 py-1 backdrop-blur-md">
+        {/* Zone 2 & 3: Inline Links + Contact Action */}
+        <div className="hidden md:flex items-center gap-6 shrink-0">
+          <nav aria-label="Primary" className="flex items-center gap-6">
             {navLinks.map((item) => {
-              const isActive = location.pathname === item.path;
+              const isActive =
+                item.path === "/"
+                  ? location.pathname === "/"
+                  : location.pathname.startsWith(item.path);
               return (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all ${
+                  className={`text-sm transition-colors whitespace-nowrap shrink-0 ${
                     isActive
-                      ? "bg-cyan-500 text-white dark:bg-cyan-400 dark:text-slate-950 shadow-md shadow-cyan-500/20"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/5"
+                      ? "text-zinc-50 font-semibold"
+                      : "text-zinc-400 hover:text-zinc-100 font-medium"
                   }`}
                 >
                   {item.label}
@@ -62,43 +68,45 @@ export default function Header({ brandName, profile }: HeaderProps) {
             })}
           </nav>
 
-          {/* Controls: Admin-Added Social Links */}
-          <div className="flex items-center gap-2">
-            {/* Social Links from admin */}
-            {socialLinks.length > 0 && (
-              <div className="hidden sm:flex items-center gap-1.5">
-                {socialLinks.map((link, i) => {
-                  const Icon = link.icon;
-                  return (
-                    <a
-                      key={i}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={link.label}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 transition-all hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-600 dark:hover:text-cyan-300 shadow-sm"
-                    >
-                      <Icon size={15} />
-                    </a>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <Link
+            to="/contact"
+            className="inline-flex items-center justify-center px-4 py-1.5 rounded-full text-sm font-semibold bg-[#b4c6ff] hover:bg-[#c8d6ff] text-[#10141c] transition-colors whitespace-nowrap shrink-0"
+          >
+            Contact
+          </Link>
         </div>
 
-        {/* Mobile Navigation Bar */}
-        <div className="flex md:hidden justify-center gap-1 pb-3 pt-1 border-t border-slate-200/60 dark:border-white/5">
-          {navLinks.map((item) => {
-            const isActive = location.pathname === item.path;
+        {/* Compact Mobile Menu Trigger */}
+        <div className="md:hidden flex items-center shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-white/10 text-zinc-200 hover:bg-white/5 transition-colors"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </div>
+
+      {/* Compact Mobile Drawer */}
+      {mobileOpen && (
+        <div className="md:hidden border-t border-white/[0.08] bg-[#181c22] px-4 py-3 space-y-1">
+          {[...navLinks, { label: "Contact", path: "/contact" }].map((item) => {
+            const isActive =
+              item.path === "/"
+                ? location.pathname === "/"
+                : location.pathname.startsWith(item.path);
             return (
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex-1 text-center py-2 rounded-xl text-[11px] font-bold transition-all ${
+                onClick={() => setMobileOpen(false)}
+                className={`block px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-cyan-500 text-white dark:bg-cyan-400 dark:text-slate-950 font-extrabold shadow-sm"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    ? "bg-white/10 text-zinc-50 font-semibold"
+                    : "text-zinc-300 hover:bg-white/5"
                 }`}
               >
                 {item.label}
@@ -106,7 +114,7 @@ export default function Header({ brandName, profile }: HeaderProps) {
             );
           })}
         </div>
-      </div>
+      )}
     </header>
   );
 }

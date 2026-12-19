@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Pagination, Autoplay } from "swiper/modules";
-import { Sparkles, Mic, ExternalLink } from "lucide-react";
+import { Pagination } from "swiper/modules";
 import { ShowcaseVideoData } from "../../services/api";
 import { extractYoutubeId } from "./ShowcaseSection";
 
@@ -15,7 +14,6 @@ interface DeveloperIntroSectionProps {
 export default function DeveloperIntroSection({ videos }: DeveloperIntroSectionProps) {
   if (!videos || videos.length === 0) return null;
 
-  // Single video: render elegant full-width player
   if (videos.length === 1) {
     const video = videos[0];
     const videoSrc = video.youtubeUrl || video.videoFile;
@@ -23,31 +21,32 @@ export default function DeveloperIntroSection({ videos }: DeveloperIntroSectionP
     const ytId = extractYoutubeId(videoSrc);
 
     return (
-      <section id="developer-intro" className="space-y-6 py-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/10">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-              <Mic size={16} />
-              <span>Developer Video Introduction</span>
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-              {video.title || "Meet the Developer & Engineering Overview"}
+      <section id="developer-intro" aria-labelledby="intro-heading" className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+          <div>
+            <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+              Engineering Walkthrough
+            </p>
+            <h2
+              id="intro-heading"
+              className="display-title text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 mt-1"
+            >
+              {video.title || "Developer Introduction & Architecture Overview"}
             </h2>
             {video.description && (
-              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl mt-1">
                 {video.description}
               </p>
             )}
           </div>
           {video.category && (
-            <span className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 self-start sm:self-auto">
+            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 whitespace-nowrap shrink-0">
               {video.category}
             </span>
           )}
         </div>
 
-        {/* Full-width player */}
-        <div className="relative w-full aspect-video rounded-3xl overflow-hidden border border-slate-200 dark:border-white/15 bg-black shadow-2xl">
+        <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-950">
           {ytId ? (
             <iframe
               src={`https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1`}
@@ -69,27 +68,26 @@ export default function DeveloperIntroSection({ videos }: DeveloperIntroSectionP
     );
   }
 
-  // Multiple videos: slider with dots indicators
   return (
-    <section id="developer-intro" className="space-y-6 py-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/10">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-            <Mic size={16} />
-            <span>Developer Video Introductions</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-            Developer Speech & Video Walkthroughs
-          </h2>
-        </div>
+    <section id="developer-intro" aria-labelledby="intro-heading" className="space-y-6">
+      <div className="pb-4 border-b border-zinc-200 dark:border-zinc-800">
+        <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+          Engineering Walkthroughs
+        </p>
+        <h2
+          id="intro-heading"
+          className="display-title text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 mt-1"
+        >
+          Developer Speech &amp; Video Introductions
+        </h2>
       </div>
 
       <Swiper
-        modules={[Pagination, Autoplay]}
+        modules={[Pagination]}
         pagination={{ clickable: true, dynamicBullets: true }}
         spaceBetween={24}
         slidesPerView={1}
-        className="rounded-3xl overflow-hidden pb-12"
+        className="pb-10"
       >
         {videos.map((video, idx) => {
           const videoSrc = video.youtubeUrl || video.videoFile;
@@ -99,7 +97,7 @@ export default function DeveloperIntroSection({ videos }: DeveloperIntroSectionP
           return (
             <SwiperSlide key={video.id || idx}>
               <div className="space-y-3">
-                <div className="relative w-full aspect-video rounded-3xl overflow-hidden border border-slate-200 dark:border-white/15 bg-black shadow-2xl">
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-950">
                   {ytId ? (
                     <iframe
                       src={`https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1`}
@@ -117,15 +115,19 @@ export default function DeveloperIntroSection({ videos }: DeveloperIntroSectionP
                     />
                   )}
                 </div>
-                <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">{video.title}</h3>
+                    <h3 className="font-display text-base font-bold text-zinc-900 dark:text-zinc-50">
+                      {video.title}
+                    </h3>
                     {video.description && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{video.description}</p>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {video.description}
+                      </p>
                     )}
                   </div>
                   {video.category && (
-                    <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                    <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
                       {video.category}
                     </span>
                   )}

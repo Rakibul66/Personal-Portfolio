@@ -1,143 +1,82 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, FolderGit2, ArrowRight, ExternalLink } from "lucide-react";
-import { ProjectData, resolveMediaUrl } from "../../services/api";
+import { ArrowRight } from "lucide-react";
+import { ProjectData, SiteConfigData } from "../../services/api";
 
 type SelectedWorksProps = {
   projects: ProjectData[];
+  siteConfig?: SiteConfigData | null;
 };
 
-export default function SelectedWorks({ projects }: SelectedWorksProps) {
+export default function SelectedWorks({ projects, siteConfig }: SelectedWorksProps) {
   if (!projects || projects.length === 0) return null;
 
+  const eyebrow = siteConfig?.workEyebrow || "03 — PRODUCTS I'VE LED & SHIPPED";
+  const heading = siteConfig?.workTitle || "Selected work";
+
   return (
-    <section id="projects" className="section-shell px-0 py-6 sm:py-8">
-      <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-slate-800/80">
-        <div className="flex items-center gap-3">
-          <FolderGit2 size={20} className="text-cyan-400 shrink-0" />
-          <h2 className="display-title text-2xl sm:text-3xl font-black tracking-tight text-white">
-            Selected Works & Projects
+    <section id="projects" aria-labelledby="projects-heading" className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="font-mono text-xs tracking-[0.14em] uppercase text-[#b4c6ff]">
+            {eyebrow}
+          </p>
+          <h2
+            id="projects-heading"
+            className="display-title text-2xl sm:text-4xl font-bold tracking-tight text-zinc-50"
+          >
+            {heading}
           </h2>
         </div>
 
         <Link
           to="/projects"
-          className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-cyan-400 hover:text-cyan-300 transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#b4c6ff] hover:underline whitespace-nowrap shrink-0"
         >
-          View Archive ({projects.length}) <ArrowRight size={14} />
+          <span>All {projects.length} projects</span>
+          <ArrowRight size={15} />
         </Link>
       </div>
 
-      {/* Grid Layout (3 Columns on Large, 2 on Medium, 1 on Mobile) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* 4-Column Metric/Highlight Card Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {projects.slice(0, 6).map((project) => {
-          const coverImg =
-            resolveMediaUrl(project.imageUrl) ||
-            "https://images.unsplash.com/photo-1551650975-87deedd944c3?w=800&q=80";
           const projectUrl = `/projects/${project.id || encodeURIComponent(project.title)}`;
+          const categoryLabel = (project.category || "PRODUCT").toUpperCase();
+          const yearLabel = project.year || "2025";
+          const focalValue =
+            project.subtitle ||
+            (project.technologies && project.technologies.length > 0
+              ? project.technologies.slice(0, 2).join(" · ")
+              : "Production");
 
           return (
-            <article
+            <Link
               key={project.id || project.title}
-              className="group flex flex-col justify-between rounded-3xl border border-slate-800 bg-[#0d1322]/80 overflow-hidden backdrop-blur-xl transition-all duration-300 hover:border-cyan-400/50 hover:-translate-y-1.5 shadow-2xl"
+              to={projectUrl}
+              className="group rounded-2xl bg-[#181c22] border border-white/[0.08] p-5 sm:p-6 hover:border-white/20 transition-colors flex flex-col justify-between min-h-[205px]"
             >
-              <Link to={projectUrl} className="block flex-1 flex flex-col">
-                {/* Image Cover */}
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-950 border-b border-slate-800">
-                  <img
-                    src={coverImg}
-                    alt={project.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src =
-                        "https://images.unsplash.com/photo-1551650975-87deedd944c3?w=800&q=80";
-                    }}
-                  />
-                  {project.category && (
-                    <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-slate-950/80 border border-white/10 text-cyan-300 font-mono text-[10px] font-bold backdrop-blur-md">
-                      {project.category}
-                    </span>
-                  )}
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  {categoryLabel} · {yearLabel}
                 </div>
 
-                {/* Content */}
-                <div className="p-6 flex-1 flex flex-col">
-                  <h3 className="text-xl font-extrabold text-white group-hover:text-cyan-300 transition-colors">
-                    {project.title}
-                  </h3>
-                  {project.subtitle && (
-                    <p className="text-xs font-semibold text-slate-400 mt-1">
-                      {project.subtitle}
-                    </p>
-                  )}
-                  {project.description && (
-                    <p className="mt-3 text-xs md:text-sm text-slate-300 line-clamp-3 leading-relaxed">
-                      {project.description}
-                    </p>
-                  )}
-
-                  {/* Stack Badges */}
-                  {project.technologies && project.technologies.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-4">
-                      {project.technologies.slice(0, 4).map((tech, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300 text-[10px] font-mono"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </Link>
-
-              {/* Action Buttons & Details link (no awkward gap) */}
-              <div className="px-6 py-4 border-t border-slate-800/60 flex items-center justify-between gap-3">
-                <Link
-                  to={projectUrl}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
-                >
-                  View Details <ArrowRight size={13} />
-                </Link>
-
-                <div className="flex items-center gap-3">
-                  {project.playStoreUrl && (
-                    <a
-                      href={project.playStoreUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
-                      title="Play Store"
-                    >
-                      App <ExternalLink size={12} />
-                    </a>
-                  )}
-                  {project.githubUrl && (
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
-                      title="Source Code"
-                    >
-                      Source <ExternalLink size={12} />
-                    </a>
-                  )}
-                  {project.liveUrl && (
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-bold text-cyan-400 hover:underline"
-                      title="Live Demo"
-                    >
-                      Demo <ArrowUpRight size={14} />
-                    </a>
-                  )}
-                </div>
+                <h3 className="display-title text-lg font-bold text-zinc-50 mt-2 group-hover:text-[#b4c6ff] transition-colors">
+                  {project.title}
+                </h3>
               </div>
-            </article>
+
+              <div className="mt-5 space-y-2">
+                <div className="display-title text-xl sm:text-2xl font-bold text-[#b4c6ff] leading-tight">
+                  {focalValue}
+                </div>
+                {project.description && (
+                  <p className="text-xs sm:text-sm text-zinc-400 line-clamp-2 leading-relaxed">
+                    {project.description}
+                  </p>
+                )}
+              </div>
+            </Link>
           );
         })}
       </div>

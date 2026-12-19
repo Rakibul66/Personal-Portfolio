@@ -1,27 +1,25 @@
 import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { ExternalLink, X } from "lucide-react";
 import * as Data from "./data/portfolioData";
-import ParticleField from "./components/ParticleField";
 import Header from "./components/sections/Header";
 import HeroSection from "./components/sections/HeroSection";
-import DeveloperIntroSection from "./components/sections/DeveloperIntroSection";
+import SkillsMatrixSection from "./components/sections/SkillsMatrixSection";
 import AcademicAndExperienceSection from "./components/sections/AcademicAndExperienceSection";
 import SelectedWorks from "./components/sections/SelectedWorks";
 import InHouseVenturesSection from "./components/sections/InHouseVenturesSection";
-import ShowcaseGridSection from "./components/sections/ShowcaseGridSection";
+import AchievementsSection from "./components/sections/AchievementsSection";
 import ClientReviewsSection from "./components/sections/ClientReviewsSection";
 import CleanFooter from "./components/sections/CleanFooter";
-import BlogSection from "./components/sections/BlogSection";
 import {
   apiService,
   ProjectData,
   ExperienceData,
   ProfileData,
-  ShowcaseVideoData,
   ReferenceData,
+  SiteConfigData,
+  SkillGroupData,
+  AchievementData,
 } from "./services/api";
-import { GlobalSyncIndicator } from "./components/ui/Loaders";
 
 type HireDialogProps = {
   open: boolean;
@@ -32,44 +30,55 @@ function HireDialog({ open, onClose }: HireDialogProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-2xl" onClick={onClose}>
-      <motion.div
-        initial={{ opacity: 0, y: 28, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 28, scale: 0.98 }}
-        transition={{ duration: 0.22 }}
-        className="relative w-full max-w-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl shadow-2xl"
+    <div
+      className="fixed inset-0 z-[130] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hire-dialog-title"
+        className="relative w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#181c22] p-6 sm:p-8 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-          aria-label="Close hire options"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-zinc-400 hover:text-zinc-100 transition-colors"
+          aria-label="Close direct marketplaces"
         >
           <X size={18} />
         </button>
 
-        <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Direct Collaboration</h3>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-          Hire directly for mobile engineering, Flutter product architecture, telecommunications research, or full-stack delivery.
+        <h3
+          id="hire-dialog-title"
+          className="font-display text-xl font-bold text-zinc-50 mb-1.5"
+        >
+          Direct Collaboration &amp; Products
+        </h3>
+        <p className="text-sm text-zinc-400 mb-6 leading-relaxed">
+          Available for mobile engineering, Flutter product architecture, and full-stack delivery.
         </p>
 
         <div className="space-y-3">
           {Data.hireMarketplaces.map((marketplace) => {
             const Icon = marketplace.icon;
-            const content = (
+            const inner = (
               <>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300">
-                  <Icon size={19} />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#121518] text-[#b4c6ff]">
+                  <Icon size={18} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                  <span className="block text-sm font-semibold text-zinc-100">
                     {marketplace.label}
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{marketplace.info}</span>
+                  <span className="mt-0.5 block text-xs text-zinc-400">
+                    {marketplace.info}
+                  </span>
                 </span>
-                {marketplace.href ? <ExternalLink size={16} className="text-cyan-500" /> : null}
+                {marketplace.href ? (
+                  <ExternalLink size={15} className="text-zinc-400" />
+                ) : null}
               </>
             );
 
@@ -77,10 +86,10 @@ function HireDialog({ open, onClose }: HireDialogProps) {
               return (
                 <div
                   key={marketplace.label}
-                  className="flex items-center gap-4 border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] p-4 rounded-2xl opacity-60"
+                  className="flex items-center gap-4 border border-white/[0.08] bg-[#121518]/60 p-3.5 rounded-xl opacity-60"
                   aria-disabled="true"
                 >
-                  {content}
+                  {inner}
                 </div>
               );
             }
@@ -91,14 +100,14 @@ function HireDialog({ open, onClose }: HireDialogProps) {
                 href={marketplace.href}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-4 border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] p-4 rounded-2xl transition-all hover:-translate-y-0.5 hover:border-cyan-500/40 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+                className="flex items-center gap-4 border border-white/[0.08] bg-[#121518]/60 p-3.5 rounded-xl transition-colors hover:border-[#b4c6ff]/40 hover:bg-white/[0.03]"
               >
-                {content}
+                {inner}
               </a>
             );
           })}
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -106,131 +115,106 @@ function HireDialog({ open, onClose }: HireDialogProps) {
 export default function App() {
   const [isHireDialogOpen, setIsHireDialogOpen] = useState(false);
 
-  // Dynamic Live Database States - Instant 0-second load using cache & pre-bundled data with background live sync
-  const [liveProjects, setLiveProjects] = useState<ProjectData[]>(() => apiService.getInitialProjects());
-  const [liveExperiences, setLiveExperiences] = useState<ExperienceData[]>(() => apiService.getInitialExperiences());
-  const [liveProfile, setLiveProfile] = useState<ProfileData>(() => apiService.getInitialProfile());
-  const [liveShowcases, setLiveShowcases] = useState<ShowcaseVideoData[]>(() => apiService.getInitialShowcase());
-  const [liveReviews, setLiveReviews] = useState<ReferenceData[]>(() => apiService.getInitialReferences());
-  const [isSyncing, setIsSyncing] = useState<boolean>(true);
+  const [liveProjects, setLiveProjects] = useState<ProjectData[]>(() =>
+    apiService.getInitialProjects()
+  );
+  const [liveExperiences, setLiveExperiences] = useState<ExperienceData[]>(() =>
+    apiService.getInitialExperiences()
+  );
+  const [liveProfile, setLiveProfile] = useState<ProfileData>(() =>
+    apiService.getInitialProfile()
+  );
+  const [liveSiteConfig, setLiveSiteConfig] = useState<SiteConfigData>(() =>
+    apiService.getInitialSiteConfig()
+  );
+  const [liveSkillGroups, setLiveSkillGroups] = useState<SkillGroupData[]>(() =>
+    apiService.getInitialSkillGroups()
+  );
+  const [liveAchievements, setLiveAchievements] = useState<AchievementData[]>(() =>
+    apiService.getInitialAchievements()
+  );
+  const [liveReviews, setLiveReviews] = useState<ReferenceData[]>(() =>
+    apiService.getInitialReferences()
+  );
 
   useEffect(() => {
-    let completed = 0;
     let isMounted = true;
-    const checkDone = () => {
-      completed++;
-      if (completed >= 5 && isMounted) setIsSyncing(false);
+
+    const loadAll = () => {
+      apiService.getProjects().then((data) => {
+        if (data && isMounted) setLiveProjects(data);
+      });
+      apiService.getExperiences().then((data) => {
+        if (data && isMounted) setLiveExperiences(data);
+      });
+      apiService.getProfile().then((data) => {
+        if (data && isMounted) setLiveProfile(data);
+      });
+      apiService.getSiteConfig().then((data) => {
+        if (data && isMounted) setLiveSiteConfig(data);
+      });
+      apiService.getSkillGroups().then((data) => {
+        if (data && isMounted) setLiveSkillGroups(data);
+      });
+      apiService.getAchievements().then((data) => {
+        if (data && isMounted) setLiveAchievements(data);
+      });
+      apiService.getReferences().then((data) => {
+        if (data && isMounted) setLiveReviews(data);
+      });
     };
 
-    // Dismiss the syncing loader after 2.5 seconds regardless of network speed or cold starts
-    const timer = setTimeout(() => {
-      if (isMounted) setIsSyncing(false);
-    }, 2500);
-
-    // Background fetch from cloud PostgreSQL - strictly sets whatever admin added to the database
-    apiService.getProjects().then((data) => {
-      if (data && isMounted) setLiveProjects(data);
-      checkDone();
-    }).catch(checkDone);
-
-    apiService.getExperiences().then((data) => {
-      if (data && isMounted) setLiveExperiences(data);
-      checkDone();
-    }).catch(checkDone);
-
-    apiService.getProfile().then((data) => {
-      if (data && isMounted) setLiveProfile(data);
-      checkDone();
-    }).catch(checkDone);
-
-    apiService.getShowcase().then((data) => {
-      if (data && isMounted) setLiveShowcases(data);
-      checkDone();
-    }).catch(checkDone);
-
-    apiService.getReferences().then((data) => {
-      if (data && isMounted) setLiveReviews(data);
-      checkDone();
-    }).catch(checkDone);
+    loadAll();
+    window.addEventListener("portfolio:updated", loadAll);
 
     return () => {
       isMounted = false;
-      clearTimeout(timer);
+      window.removeEventListener("portfolio:updated", loadAll);
     };
   }, []);
 
-  // Dedicated Developer Intro Video from ProfileConfig, or categorized from showcase
-  const profileIntroVideo: ShowcaseVideoData | null = liveProfile?.introVideoUrl
-    ? {
-        title: "Developer Video Introduction",
-        description: liveProfile.headline || "Engineering scalable mobile ecosystems and digital products.",
-        youtubeUrl: liveProfile.introVideoUrl,
-        category: "Developer Intro",
-      }
-    : null;
-
-  // Separate videos categorized as "Intro" or "Speech" vs "Project Showcase / Demos"
-  const showcaseIntroVideos = liveShowcases.filter(
-    (v) =>
-      v.category?.toLowerCase().includes("intro") ||
-      v.category?.toLowerCase().includes("speech") ||
-      v.title.toLowerCase().includes("intro") ||
-      v.title.toLowerCase().includes("speech")
-  );
-
-  const displayIntroVideos: ShowcaseVideoData[] = profileIntroVideo
-    ? [profileIntroVideo, ...showcaseIntroVideos]
-    : showcaseIntroVideos;
-
-  const displayDemoVideos = liveShowcases.filter(
-    (v) => !showcaseIntroVideos.includes(v)
-  );
-
   return (
-    <div className="relative min-h-screen text-slate-800 dark:text-slate-100 font-sans selection:bg-cyan-500/30 overflow-x-hidden">
-      <GlobalSyncIndicator isSyncing={isSyncing} />
-      <ParticleField />
-      <Header brandName={liveProfile?.name} profile={liveProfile} />
+    <div className="min-h-screen bg-[#121518] text-zinc-100 font-sans">
+      <Header
+        brandName={liveProfile?.name}
+        profile={liveProfile}
+        siteConfig={liveSiteConfig}
+      />
 
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-16 md:pt-20 pb-16 space-y-16 md:space-y-24">
-        {/* Modern Professional Hero Section with Download CV Button & Visitor Count below */}
-        {liveProfile && (
-          <HeroSection
-            profile={liveProfile}
-            onOpenHireDialog={() => setIsHireDialogOpen(true)}
-          />
-        )}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-10 space-y-20">
+        {/* 1. Executive Hero & Career Proof */}
+        <HeroSection
+          profile={liveProfile}
+          siteConfig={liveSiteConfig}
+          onOpenHireDialog={() => setIsHireDialogOpen(true)}
+        />
 
-        {/* Developer Intro Video Section: Full-width if 1 video, slider with dots if multiple */}
-        {displayIntroVideos.length > 0 && (
-          <DeveloperIntroSection videos={displayIntroVideos} />
-        )}
+        {/* 2. Career Arc Gantt Timeline */}
+        <AcademicAndExperienceSection
+          liveExperiences={liveExperiences}
+          siteConfig={liveSiteConfig}
+        />
 
-        {/* Selected Works - Displays projects added via Admin Studio */}
-        <SelectedWorks projects={liveProjects} />
+        {/* 3. Technical Stack */}
+        <SkillsMatrixSection skillGroups={liveSkillGroups} />
 
-        {/* Project Video Demos - Displays in a Grid */}
-        {displayDemoVideos.length > 0 && (
-          <ShowcaseGridSection videos={displayDemoVideos} />
-        )}
+        {/* 4. Selected Work (4-Column Impact Grid) */}
+        <SelectedWorks projects={liveProjects} siteConfig={liveSiteConfig} />
 
-        {/* Professional Experience & Education - Displays items added via Admin Studio */}
-        <AcademicAndExperienceSection liveExperiences={liveExperiences} />
-
-        {/* In-House Ventures - Displays ventures added via Admin Studio */}
+        {/* 5. In-House Ventures & Platforms */}
         <InHouseVenturesSection />
 
-        {/* Client Reviews - Displays reviews added via Admin Studio */}
-        {liveReviews.length > 0 && <ClientReviewsSection reviews={liveReviews} />}
+        {/* 6. Achievements & Certifications */}
+        <AchievementsSection
+          achievements={liveAchievements}
+          siteConfig={liveSiteConfig}
+        />
 
-        {/* Technical Blog - Displays articles added via Admin Studio */}
-        <BlogSection />
+        {/* 7. Client & Leadership Endorsements */}
+        {liveReviews.length > 0 && <ClientReviewsSection reviews={liveReviews} />}
       </main>
 
-      {/* Clean Bottom Footer */}
-      <CleanFooter profile={liveProfile} />
-
-      {/* Direct Collaboration Modal */}
+      <CleanFooter profile={liveProfile} siteConfig={liveSiteConfig} />
       <HireDialog open={isHireDialogOpen} onClose={() => setIsHireDialogOpen(false)} />
     </div>
   );

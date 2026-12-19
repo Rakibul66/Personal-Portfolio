@@ -2,6 +2,10 @@ import { IsNotEmpty, IsString, IsOptional, IsArray, IsBoolean, IsInt } from 'cla
 
 export class CreateProjectDto {
   @IsString()
+  @IsOptional()
+  year?: string;
+
+  @IsString()
   @IsNotEmpty()
   title: string;
 
@@ -56,6 +60,10 @@ export class CreateProjectDto {
 }
 
 export class UpdateProjectDto {
+  @IsString()
+  @IsOptional()
+  year?: string;
+
   @IsString()
   @IsOptional()
   title?: string;

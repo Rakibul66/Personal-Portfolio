@@ -28,6 +28,12 @@ export class ProfileController {
     return this.profileService.createExperience(body);
   }
 
+  @Patch('experiences/:id')
+  @UseGuards(JwtAuthGuard)
+  updateExperience(@Param('id') id: string, @Body() body: any) {
+    return this.profileService.updateExperience(id, body);
+  }
+
   @Delete('experiences/:id')
   @UseGuards(JwtAuthGuard)
   deleteExperience(@Param('id') id: string) {

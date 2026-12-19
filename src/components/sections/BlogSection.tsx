@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Calendar, Clock, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { apiService, BlogData, resolveMediaUrl, DEFAULT_BLOG_THUMBNAIL } from "../../services/api";
 
 export default function BlogSection() {
@@ -15,79 +15,88 @@ export default function BlogSection() {
   if (blogs.length === 0) return null;
 
   return (
-    <section className="section-shell px-0 py-6 sm:py-8">
-      <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="flex items-center gap-3">
-          <BookOpen size={20} className="text-cyan-500 shrink-0" />
-          <h2 className="display-title text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-            Technical Articles & Insights
+    <section id="writing" aria-labelledby="blog-heading" className="space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+        <div>
+          <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+            Engineering Notes
+          </p>
+          <h2
+            id="blog-heading"
+            className="display-title text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 mt-1"
+          >
+            Technical Articles &amp; Architecture
           </h2>
         </div>
 
         <Link
           to="/blog"
-          className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
         >
-          View All ({blogs.length}) <ArrowRight size={14} />
+          <span>All Articles ({blogs.length})</span>
+          <ArrowRight size={14} />
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {blogs.slice(0, 3).map((blog) => (
           <Link
             key={blog.id || blog.slug}
             to={`/blog/${blog.slug || blog.id}`}
-            className="group rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/40 overflow-hidden backdrop-blur-md transition-all duration-300 hover:border-cyan-500/50 hover:-translate-y-1 shadow-md dark:shadow-lg flex flex-col justify-between"
+            className="group rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#181c22] overflow-hidden transition-colors hover:border-zinc-300 dark:hover:border-zinc-700 flex flex-col justify-between"
           >
-            {blog.coverImage && (
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-white/5">
-                <img
-                  src={resolveMediaUrl(blog.coverImage, DEFAULT_BLOG_THUMBNAIL)}
-                  alt={blog.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = DEFAULT_BLOG_THUMBNAIL;
-                  }}
-                />
-              </div>
-            )}
-            <div className="p-6 flex-1 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-mono mb-3">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar size={13} />
-                    {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString() : "Recent"}
+            <div>
+              {blog.coverImage && (
+                <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+                  <img
+                    src={resolveMediaUrl(blog.coverImage, DEFAULT_BLOG_THUMBNAIL)}
+                    alt={blog.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = "1";
+                        img.src = DEFAULT_BLOG_THUMBNAIL;
+                      }
+                    }}
+                  />
+                </div>
+              )}
+
+              <div className="p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+                  <span>
+                    {blog.createdAt
+                      ? new Date(blog.createdAt).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "Recent"}
                   </span>
-                  <span className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-300">
-                    <Clock size={13} />
-                    {blog.readingTime || "5 min read"}
-                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{blog.readingTime || "5 min read"}</span>
                 </div>
 
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors line-clamp-2">
+                <h3 className="font-display text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-50 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
                   {blog.title}
                 </h3>
 
-                <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                <p className="text-sm text-zinc-600 dark:text-zinc-300 line-clamp-2 leading-relaxed">
                   {blog.excerpt}
                 </p>
               </div>
+            </div>
 
-              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
-                <div className="flex flex-wrap gap-1.5">
-                  {(blog.tags || []).slice(0, 2).map((tag, i) => (
-                    <span
-                      key={i}
-                      className="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/5"
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-cyan-600 dark:text-cyan-400 group-hover:translate-x-1 transition-transform">
-                  Read Article <ArrowRight size={13} />
-                </span>
-              </div>
+            <div className="px-5 py-3.5 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-3 text-xs">
+              <span className="font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                {(blog.tags || []).slice(0, 2).join(" · ")}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0">
+                <span>Read</span>
+                <ArrowRight size={13} />
+              </span>
             </div>
           </Link>
         ))}

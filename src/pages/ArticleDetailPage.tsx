@@ -1,28 +1,204 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  Calendar,
-  Clock,
-  Tag,
-  Share2,
-  BookOpen,
-  Sparkles,
-  Check,
-} from "lucide-react";
+import { ArrowLeft, Share2, BookOpen, Check, Youtube, ArrowUpRight } from "lucide-react";
 import Header from "../components/sections/Header";
 import CleanFooter from "../components/sections/CleanFooter";
-import ParticleField from "../components/ParticleField";
-import { apiService, BlogData, ProfileData, resolveMediaUrl } from "../services/api";
+import {
+  apiService,
+  BlogData,
+  ProfileData,
+  SiteConfigData,
+  resolveMediaUrl,
+  DEFAULT_BLOG_THUMBNAIL,
+} from "../services/api";
+
+export function getYouTubeId(url?: string): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  const patterns = [
+    /(?:youtube\.com\/watch\?(?:.*&)?v=)([a-zA-Z0-9_-]{11})/,
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/(?:embed|shorts|live|v)\/)([a-zA-Z0-9_-]{11})/,
+  ];
+  for (const re of patterns) {
+    const match = trimmed.match(re);
+    if (match?.[1]) return match[1];
+  }
+  return null;
+}
+
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  // Split on **bold**, `code`, and [label](https://...) safely without HTML injection
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
+  const parts = text.split(tokenRegex);
+
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-zinc-50">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-1.5 py-0.5 rounded bg-[#121518] border border-white/10 font-mono text-[13px] text-[#b4c6ff]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    const linkMatch = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
+    if (linkMatch) {
+      return (
+        <a
+          key={idx}
+          href={linkMatch[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#b4c6ff] underline underline-offset-2 hover:text-zinc-50"
+        >
+          {linkMatch[1]}
+        </a>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function ArticleMarkdownBody({ content }: { content: string }) {
+  const lines = content.split("\n");
+  const blocks: React.ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Fenced code block
+    if (line.trim().startsWith("```")) {
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++;
+      blocks.push(
+        <pre
+          key={`code-${i}`}
+          className="rounded-xl bg-[#121518] border border-white/10 p-4 overflow-x-auto font-mono text-xs sm:text-sm text-zinc-200 leading-relaxed"
+        >
+          <code>{codeLines.join("\n")}</code>
+        </pre>
+      );
+      continue;
+    }
+
+    // Headings
+    if (line.startsWith("### ")) {
+      blocks.push(
+        <h3 key={`h3-${i}`} className="display-title text-lg font-bold text-zinc-50 pt-2">
+          {renderInlineMarkdown(line.slice(4))}
+        </h3>
+      );
+      i++;
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      blocks.push(
+        <h2 key={`h2-${i}`} className="display-title text-xl sm:text-2xl font-bold text-zinc-50 pt-3">
+          {renderInlineMarkdown(line.slice(3))}
+        </h2>
+      );
+      i++;
+      continue;
+    }
+    if (line.startsWith("# ")) {
+      blocks.push(
+        <h2 key={`h1-${i}`} className="display-title text-2xl font-bold text-zinc-50 pt-3">
+          {renderInlineMarkdown(line.slice(2))}
+        </h2>
+      );
+      i++;
+      continue;
+    }
+
+    // Ordered list block
+    if (/^\d+\.\s+/.test(line.trim())) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+        i++;
+      }
+      blocks.push(
+        <ol key={`ol-${i}`} className="list-decimal pl-5 space-y-2 text-zinc-200">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed">
+              {renderInlineMarkdown(item)}
+            </li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    // Unordered list block
+    if (/^[-*]\s+/.test(line.trim())) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
+        i++;
+      }
+      blocks.push(
+        <ul key={`ul-${i}`} className="list-disc pl-5 space-y-2 text-zinc-200">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed">
+              {renderInlineMarkdown(item)}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Empty line spacer
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+
+    // Paragraph
+    blocks.push(
+      <p key={`p-${i}`} className="text-base text-zinc-200 leading-relaxed">
+        {renderInlineMarkdown(line)}
+      </p>
+    );
+    i++;
+  }
+
+  return <div className="space-y-4">{blocks}</div>;
+}
 
 export default function ArticleDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  const [article, setArticle] = useState<BlogData | null>(() => apiService.getInitialBlogBySlug(slug));
-  const [profile, setProfile] = useState<ProfileData>(() => apiService.getInitialProfile());
+  const [article, setArticle] = useState<BlogData | null>(() =>
+    apiService.getInitialBlogBySlug(slug)
+  );
+  const [profile, setProfile] = useState<ProfileData>(() =>
+    apiService.getInitialProfile()
+  );
+  const [siteConfig, setSiteConfig] = useState<SiteConfigData>(() =>
+    apiService.getInitialSiteConfig()
+  );
   const [recentArticles, setRecentArticles] = useState<BlogData[]>(() =>
-    apiService.getInitialBlogs().filter((b) => b.slug !== slug && b.id !== slug).slice(0, 3)
+    apiService
+      .getInitialBlogs()
+      .filter((b) => b.published !== false && b.slug !== slug && b.id !== slug)
+      .slice(0, 3)
   );
   const [loading, setLoading] = useState(() => !apiService.getInitialBlogBySlug(slug));
   const [copied, setCopied] = useState(false);
@@ -31,188 +207,205 @@ export default function ArticleDetailPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (!slug) return;
 
-    Promise.all([
-      apiService.getBlogBySlug(slug),
-      apiService.getProfile(),
-      apiService.getBlogs(),
-    ])
-      .then(([foundArticle, prof, allArticles]) => {
-        if (foundArticle) setArticle(foundArticle);
-        if (prof) setProfile(prof);
-        if (allArticles) {
-          setRecentArticles(
-            allArticles.filter((b) => b.slug !== slug && b.id !== slug).slice(0, 3)
-          );
-        }
-      })
-      .finally(() => setLoading(false));
+    const load = () => {
+      Promise.all([
+        apiService.getBlogBySlug(slug),
+        apiService.getProfile(),
+        apiService.getBlogs(),
+        apiService.getSiteConfig(),
+      ])
+        .then(([foundArticle, prof, allArticles, cfg]) => {
+          setArticle(foundArticle);
+          if (prof) setProfile(prof);
+          if (cfg) setSiteConfig(cfg);
+          if (allArticles) {
+            setRecentArticles(
+              allArticles
+                .filter((b) => b.published !== false && b.slug !== slug && b.id !== slug)
+                .slice(0, 3)
+            );
+          }
+        })
+        .finally(() => setLoading(false));
+    };
+
+    load();
+    window.addEventListener("portfolio:updated", load);
+    return () => window.removeEventListener("portfolio:updated", load);
   }, [slug]);
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
   };
 
-  return (
-    <div className="relative min-h-screen text-slate-800 dark:text-slate-100 font-sans selection:bg-cyan-500/30 overflow-x-hidden">
-      <ParticleField />
-      <Header brandName={profile?.name} profile={profile} />
+  const ytId = getYouTubeId(article?.youtubeUrl);
 
-      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-28 md:pt-36 pb-20 space-y-10">
-        {/* Back navigation button */}
+  return (
+    <div className="min-h-screen bg-[#121518] text-zinc-100 font-sans">
+      <Header brandName={profile?.name} profile={profile} siteConfig={siteConfig} />
+
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-20 space-y-10">
         <div>
           <button
+            type="button"
             onClick={() => navigate("/blog")}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 hover:text-cyan-500 hover:border-cyan-500/40 transition-all backdrop-blur-md"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold border border-white/15 bg-[#181c22] text-zinc-200 hover:border-white/30 transition-colors"
           >
             <ArrowLeft size={14} />
-            <span>Back to All Articles</span>
+            <span>Back to Writing</span>
           </button>
         </div>
 
-        {/* Loading State */}
         {loading && (
-          <div className="py-24 text-center space-y-4">
-            <div className="w-10 h-10 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm font-mono text-slate-400">Loading publication...</p>
+          <div className="py-24 text-center text-sm text-zinc-500">
+            Loading article...
           </div>
         )}
 
-        {/* Article Not Found */}
         {!loading && !article && (
-          <div className="text-center py-20 border border-dashed border-slate-300 dark:border-white/10 rounded-3xl p-8 bg-white/40 dark:bg-slate-900/40 space-y-4">
-            <BookOpen size={44} className="mx-auto text-slate-400" />
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white">Article Not Found</h2>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
-              The article you're trying to read does not exist or may have been unlisted.
-            </p>
+          <div className="text-center py-20 border border-dashed border-white/15 rounded-2xl p-8 bg-[#181c22] space-y-4">
+            <BookOpen size={40} className="mx-auto text-zinc-400" />
+            <h1 className="font-display text-2xl font-bold text-zinc-50">
+              Article Not Found
+            </h1>
             <Link
               to="/blog"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold bg-cyan-500 text-white hover:bg-cyan-600 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold bg-[#b4c6ff] text-[#10141c] hover:bg-[#c8d6ff] transition-colors"
             >
               Browse Articles
             </Link>
           </div>
         )}
 
-        {/* Real Article Content */}
         {!loading && article && (
           <article className="space-y-8">
-            {/* Metadata Bar */}
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar size={13} className="text-cyan-500" />
-                    {article.createdAt ? new Date(article.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "Recent"}
+            <div className="space-y-4 pb-6 border-b border-white/[0.08]">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400 font-mono tabular-nums">
+                <div className="flex items-center gap-2">
+                  <span>
+                    {article.createdAt
+                      ? new Date(article.createdAt).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "Recent"}
                   </span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400 font-semibold">
-                    <Clock size={13} />
-                    {article.readingTime || "5 min read"}
-                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{article.readingTime || "5 min read"}</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 hover:text-cyan-500 transition-colors"
-                  title="Copy article link"
-                >
-                  {copied ? <Check size={13} className="text-emerald-500" /> : <Share2 size={13} />}
-                  <span>{copied ? "Link Copied" : "Share"}</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  {article.youtubeUrl && (
+                    <a
+                      href={article.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 bg-[#181c22] text-zinc-200 hover:border-white/30 transition-colors font-sans"
+                    >
+                      <Youtube size={13} className="text-rose-400" />
+                      <span>Watch on YouTube</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 bg-[#181c22] text-zinc-200 hover:border-white/30 transition-colors font-sans"
+                  >
+                    {copied ? (
+                      <Check size={13} className="text-emerald-400" />
+                    ) : (
+                      <Share2 size={13} />
+                    )}
+                    <span>{copied ? "Copied" : "Share"}</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Title */}
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+              <h1 className="display-title text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-50 leading-[1.15]">
                 {article.title}
               </h1>
 
-              {/* Excerpt / Lead */}
               {article.excerpt && (
-                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium leading-relaxed border-l-2 border-cyan-500 pl-4">
+                <p className="text-base sm:text-lg text-zinc-300 leading-relaxed">
                   {article.excerpt}
                 </p>
               )}
 
-              {/* Tags */}
               {article.tags && article.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {article.tags.map((tag, i) => (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {article.tags.map((tag) => (
                     <span
-                      key={i}
-                      className="px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20"
+                      key={tag}
+                      className="px-3 py-1 rounded-full border border-white/15 text-xs font-mono text-zinc-400"
                     >
-                      #{tag}
+                      {tag}
                     </span>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Cover Image */}
-            {article.coverImage && (
-              <div className="relative aspect-[16/9] w-full rounded-3xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950 shadow-xl">
+            {/* Embedded Attached YouTube Video Walkthrough */}
+            {ytId ? (
+              <div className="space-y-2">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-[#b4c6ff]">
+                  Attached Video Walkthrough
+                </div>
+                <div className="aspect-video w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-[#181c22]">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1`}
+                    title={article.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="w-full h-full border-0"
+                  />
+                </div>
+              </div>
+            ) : article.coverImage ? (
+              <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-[#181c22]">
                 <img
-                  src={resolveMediaUrl(article.coverImage)}
+                  src={resolveMediaUrl(article.coverImage, DEFAULT_BLOG_THUMBNAIL)}
                   alt={article.title}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const img = e.target as HTMLImageElement;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = "1";
+                      img.src = DEFAULT_BLOG_THUMBNAIL;
+                    }
+                  }}
                   className="w-full h-full object-cover"
                 />
               </div>
-            )}
+            ) : null}
 
-            {/* Main Article Body */}
-            <div className="rounded-3xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-900/70 p-6 sm:p-10 shadow-lg backdrop-blur-xl">
-              <div className="prose prose-slate dark:prose-invert max-w-none text-base sm:text-lg text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap font-sans">
-                {article.content}
-              </div>
+            <div className="rounded-2xl border border-white/[0.08] bg-[#181c22] p-6 sm:p-8">
+              <ArticleMarkdownBody content={article.content} />
             </div>
 
-            {/* Author Card */}
-            {profile && (
-              <div className="p-6 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-slate-900/50 backdrop-blur-md flex items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono uppercase font-bold text-cyan-600 dark:text-cyan-400">
-                    Published by
-                  </div>
-                  <div className="text-base font-bold text-slate-900 dark:text-white">
-                    {profile.name}
-                  </div>
-                  {profile.title && (
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      {profile.title}
-                    </div>
-                  )}
-                </div>
-
-                <Link
-                  to="/contact"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-white hover:bg-cyan-600 transition-colors shrink-0"
-                >
-                  Contact Author
-                </Link>
-              </div>
-            )}
-
-            {/* More Articles */}
             {recentArticles.length > 0 && (
-              <div className="pt-8 space-y-5 border-t border-slate-200 dark:border-white/10">
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+              <div className="pt-8 space-y-4 border-t border-white/[0.08]">
+                <h2 className="font-display text-lg font-bold text-zinc-50">
                   Continue Reading
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {recentArticles.map((rec) => (
                     <Link
                       key={rec.id || rec.slug}
                       to={`/blog/${rec.slug || rec.id}`}
-                      className="group p-5 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-900/50 hover:border-cyan-500/40 transition-all space-y-2"
+                      className="group p-4 rounded-2xl border border-white/[0.08] bg-[#181c22] hover:border-white/20 transition-colors space-y-1.5"
                     >
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-cyan-500 transition-colors line-clamp-2">
+                      <h3 className="font-display text-sm font-bold text-zinc-50 group-hover:text-[#b4c6ff] line-clamp-2">
                         {rec.title}
-                      </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                      </h3>
+                      <p className="text-xs text-zinc-400 line-clamp-2">
                         {rec.excerpt}
                       </p>
                     </Link>
@@ -224,7 +417,7 @@ export default function ArticleDetailPage() {
         )}
       </main>
 
-      <CleanFooter profile={profile} />
+      <CleanFooter profile={profile} siteConfig={siteConfig} />
     </div>
   );
 }

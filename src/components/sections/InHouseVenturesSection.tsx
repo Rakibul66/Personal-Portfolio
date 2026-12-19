@@ -1,112 +1,120 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Flame, Globe, ExternalLink, Sparkles, Building2, TrendingUp, DollarSign, ArrowRight } from "lucide-react";
-import { apiService, VentureData, resolveMediaUrl } from "../../services/api";
+import { ArrowUpRight, ArrowRight } from "lucide-react";
+import { apiService, VentureData, resolveMediaUrl, DEFAULT_PROJECT_THUMBNAIL } from "../../services/api";
 
 export default function InHouseVenturesSection() {
   const [ventures, setVentures] = useState<VentureData[]>(() => apiService.getInitialVentures());
 
   useEffect(() => {
-    apiService.getVentures().then((data) => {
-      if (data) setVentures(data);
-    });
+    const load = () => {
+      apiService.getVentures().then((data) => {
+        if (data) setVentures(data);
+      });
+    };
+    load();
+    window.addEventListener("portfolio:updated", load);
+    return () => window.removeEventListener("portfolio:updated", load);
   }, []);
 
   if (ventures.length === 0) return null;
 
   return (
-    <section id="in-house" className="section-shell px-0 py-6 sm:py-8">
-      <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-slate-800/80">
-        <div className="flex items-center gap-3">
-          <Flame size={20} className="text-amber-400 shrink-0" />
-          <h2 className="display-title text-2xl sm:text-3xl font-black tracking-tight text-white">
-            In-House Ventures & Income Sites
+    <section id="ventures" aria-labelledby="ventures-heading" className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="font-mono text-xs tracking-[0.14em] uppercase text-[#b4c6ff]">
+            04 — FOUNDED &amp; OPERATED
+          </p>
+          <h2
+            id="ventures-heading"
+            className="display-title text-2xl sm:text-4xl font-bold tracking-tight text-zinc-50"
+          >
+            In-House Ventures &amp; Platforms
           </h2>
         </div>
 
         <Link
           to="/ventures"
-          className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-amber-400 hover:text-amber-300 transition-colors shrink-0"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#b4c6ff] hover:underline whitespace-nowrap shrink-0"
         >
-          View All ({ventures.length}) <ArrowRight size={14} />
+          <span>All {ventures.length} ventures</span>
+          <ArrowRight size={15} />
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {ventures.slice(0, 3).map((venture, index) => {
-          return (
-            <article
-              key={venture.id || venture.title}
-              className="group relative flex flex-col justify-between rounded-3xl border border-slate-800 bg-[#0d1322]/80 p-7 backdrop-blur-xl transition-all duration-300 hover:border-amber-400/40 hover:-translate-y-1.5 shadow-2xl overflow-hidden"
-            >
-              <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/[0.05] rounded-full blur-2xl group-hover:bg-amber-500/[0.12] transition-colors" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {ventures.slice(0, 3).map((venture) => (
+          <article
+            key={venture.id || venture.title}
+            className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#181c22] overflow-hidden hover:border-white/20 transition-colors"
+          >
+            <div>
+              {venture.imageUrl && (
+                <div className="aspect-[16/9] w-full overflow-hidden bg-[#121518] border-b border-white/[0.08]">
+                  <img
+                    src={resolveMediaUrl(venture.imageUrl, DEFAULT_PROJECT_THUMBNAIL)}
+                    alt={venture.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      const img = e.target as HTMLImageElement;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = "1";
+                        img.src = DEFAULT_PROJECT_THUMBNAIL;
+                      }
+                    }}
+                  />
+                </div>
+              )}
 
-              <div>
-                {/* Venture Cover / Logo Preview */}
-                {venture.imageUrl ? (
-                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-slate-950 border border-slate-800 mb-6">
-                    <img
-                      src={resolveMediaUrl(venture.imageUrl)}
-                      alt={venture.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = "none";
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-orange-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 mb-6 shadow-sm">
-                    <Building2 size={22} />
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
-                    {venture.category || "In-House"}
-                  </span>
+              <div className="p-5 space-y-2.5">
+                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  <span>{venture.category || "In-House Venture"}</span>
                   {venture.status && (
-                    <span className="text-[10px] font-mono font-bold text-emerald-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      {venture.status}
-                    </span>
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-medium text-emerald-400">
+                        {venture.status}
+                      </span>
+                    </>
                   )}
                 </div>
 
-                <h3 className="text-xl font-extrabold text-white group-hover:text-amber-300 transition-colors">
-                  {venture.title}
-                </h3>
-                {venture.tagline && (
-                  <p className="text-xs font-mono font-bold text-slate-400 mt-0.5">{venture.tagline}</p>
-                )}
+                <div>
+                  <h3 className="display-title text-lg font-bold text-zinc-50">
+                    {venture.title}
+                  </h3>
+                  {venture.tagline && (
+                    <p className="text-xs font-medium text-zinc-400 mt-0.5">
+                      {venture.tagline}
+                    </p>
+                  )}
+                </div>
 
-                <p className="mt-3 text-xs md:text-sm text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed line-clamp-3">
                   {venture.description}
                 </p>
               </div>
+            </div>
 
-              <div className="mt-8 pt-5 border-t border-slate-800 flex items-center justify-between">
-                {venture.revenue ? (
-                  <span className="text-xs font-mono font-bold text-slate-400 flex items-center gap-1">
-                    <TrendingUp size={14} className="text-emerald-400" />
-                    {venture.revenue}
-                  </span>
-                ) : (
-                  <span className="text-xs font-mono text-slate-500">Live Operation</span>
-                )}
+            <div className="px-5 py-3.5 border-t border-white/[0.06] flex items-center justify-between text-xs">
+              <span className="font-mono text-zinc-500">
+                {venture.revenue || "Production"}
+              </span>
 
-                <a
-                  href={venture.linkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-all shadow-md shadow-amber-400/20"
-                >
-                  <span>{venture.linkText || "Visit Venture"}</span>
-                  <ArrowUpRight size={14} />
-                </a>
-              </div>
-            </article>
-          );
-        })}
+              <a
+                href={venture.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-[#b4c6ff] hover:underline whitespace-nowrap"
+              >
+                <span>{venture.linkText || "Visit"}</span>
+                <ArrowUpRight size={13} />
+              </a>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );

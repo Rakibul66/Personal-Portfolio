@@ -23,8 +23,10 @@ const config: Config = {
         premium: "0 20px 45px rgba(8, 8, 25, 0.45)"
       },
       fontFamily: {
-        display: ["Clash Display", "Inter", "system-ui", "sans-serif"],
-        body: ["Inter", "system-ui", "sans-serif"]
+        display: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+        sans: ["DM Sans", "system-ui", "sans-serif"],
+        body: ["DM Sans", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"]
       }
     }
   }

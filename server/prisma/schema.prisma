@@ -39,6 +39,7 @@ model ProfileConfig {
 
 model Project {
   id           String   @id @default(uuid())
+  year         String?  @default("2025")
   title        String
   subtitle     String?
   description  String
@@ -85,6 +86,7 @@ model Blog {
   excerpt     String
   content     String
   coverImage  String?
+  youtubeUrl  String?
   tags        String[]
   published   Boolean  @default(true)
   readingTime String?  @default("5 min read")
@@ -167,4 +169,39 @@ model Analytics {
   id        String   @id @default("site_stats")
   visits    Int      @default(0)
   updatedAt DateTime @updatedAt
+}
+
+model SiteConfig {
+  id        String   @id @default("default")
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model SkillGroup {
+  id          String   @id @default(uuid())
+  title       String
+  description String   @default("")
+  items       String[]
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([order])
+}
+
+model Achievement {
+  id               String   @id @default(uuid())
+  title            String
+  issuer           String
+  date             String
+  credentialId     String?
+  credentialUrl    String?
+  certificateImage String?
+  category         String   @default("Certification")
+  description      String
+  order            Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([order, createdAt(sort: Desc)])
 }

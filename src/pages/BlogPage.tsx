@@ -1,218 +1,258 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import {
-  BookOpen,
-  Calendar,
-  Clock,
-  ArrowRight,
-  Search,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Youtube } from "lucide-react";
 import Header from "../components/sections/Header";
 import CleanFooter from "../components/sections/CleanFooter";
-import ParticleField from "../components/ParticleField";
-import Pagination from "../components/ui/Pagination";
-import { apiService, BlogData, ProfileData, resolveMediaUrl, DEFAULT_BLOG_THUMBNAIL } from "../services/api";
+import {
+  apiService,
+  BlogData,
+  ProfileData,
+  SiteConfigData,
+} from "../services/api";
 
-const ARTICLES_PER_PAGE = 6;
+function formatShortMonthYear(dateStr?: string): string {
+  if (!dateStr) return "2025";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "2025";
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+}
 
 export default function BlogPage() {
-  const [blogs, setBlogs] = useState<BlogData[]>(() => apiService.getInitialBlogs());
-  const [profile, setProfile] = useState<ProfileData>(() => apiService.getInitialProfile());
-  const [loading, setLoading] = useState(false);
-
-  // Search & Filter
-  const [search, setSearch] = useState("");
+  const [blogs, setBlogs] = useState<BlogData[]>(() =>
+    apiService.getInitialBlogs().filter((b) => b.published !== false)
+  );
+  const [profile, setProfile] = useState<ProfileData>(() =>
+    apiService.getInitialProfile()
+  );
+  const [siteConfig, setSiteConfig] = useState<SiteConfigData>(() =>
+    apiService.getInitialSiteConfig()
+  );
   const [selectedTag, setSelectedTag] = useState("All");
-  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
-    Promise.all([apiService.getBlogs(), apiService.getProfile()])
-      .then(([bList, prof]) => {
-        if (bList && Array.isArray(bList)) setBlogs(bList);
+    const load = () => {
+      apiService.getBlogs().then((data) => {
+        if (data) setBlogs(data.filter((b) => b.published !== false));
+      });
+      apiService.getProfile().then((prof) => {
         if (prof) setProfile(prof);
-      })
-      .finally(() => setLoading(false));
+      });
+      apiService.getSiteConfig().then((cfg) => {
+        if (cfg) setSiteConfig(cfg);
+      });
+    };
+    load();
+    window.addEventListener("portfolio:updated", load);
+    return () => window.removeEventListener("portfolio:updated", load);
   }, []);
 
-  // Collect unique tags
-  const allTags = useMemo(() => {
-    const set = new Set<string>();
-    blogs.forEach((b) => (b.tags || []).forEach((t) => set.add(t)));
-    return ["All", ...Array.from(set)];
+  const tagCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    blogs.forEach((b) => {
+      const uniqueTags = Array.from(new Set(b.tags || []));
+      uniqueTags.forEach((tag) => {
+        if (tag) map.set(tag, (map.get(tag) || 0) + 1);
+      });
+    });
+    return [
+      { label: "All", count: blogs.length },
+      ...Array.from(map.entries()).map(([label, count]) => ({ label, count })),
+    ];
   }, [blogs]);
 
-  // Filtered Articles
-  const filteredBlogs = useMemo(() => {
-    return blogs.filter((b) => {
-      const matchesTag =
-        selectedTag === "All" || (b.tags && b.tags.includes(selectedTag));
-      const q = search.toLowerCase();
-      const matchesSearch =
-        !search ||
-        b.title.toLowerCase().includes(q) ||
-        b.excerpt.toLowerCase().includes(q) ||
-        (b.tags && b.tags.some((t) => t.toLowerCase().includes(q)));
-      return matchesTag && matchesSearch;
-    });
-  }, [blogs, selectedTag, search]);
+  useEffect(() => {
+    if (selectedTag !== "All" && !tagCounts.some((t) => t.label === selectedTag)) {
+      setSelectedTag("All");
+    }
+  }, [tagCounts, selectedTag]);
 
-  const totalPages = Math.ceil(filteredBlogs.length / ARTICLES_PER_PAGE);
-  const paginatedBlogs = useMemo(() => {
-    const start = (currentPage - 1) * ARTICLES_PER_PAGE;
-    return filteredBlogs.slice(start, start + ARTICLES_PER_PAGE);
-  }, [filteredBlogs, currentPage]);
+  const filteredBlogs = useMemo(() => {
+    if (selectedTag === "All") return blogs;
+    return blogs.filter((b) => (b.tags || []).includes(selectedTag));
+  }, [blogs, selectedTag]);
+
+  const featuredBlog = blogs[0];
 
   return (
-    <div className="relative min-h-screen text-slate-800 dark:text-slate-100 font-sans selection:bg-cyan-500/30 overflow-x-hidden">
-      <ParticleField />
-      <Header brandName={profile?.name} profile={profile} />
+    <div className="min-h-screen bg-[#121518] text-zinc-100 font-sans">
+      <Header
+        brandName={profile?.name}
+        profile={profile}
+        siteConfig={siteConfig}
+      />
 
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-28 md:pt-36 pb-20 space-y-12">
-        {/* Page Hero Header */}
-        <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-            <BookOpen size={14} />
-            <span>Technical Publications & Insights</span>
-          </div>
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-slate-900 dark:text-white">
-            Engineering Articles & Notes
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-16 space-y-12">
+        {/* Writing Page Header */}
+        <div className="space-y-3">
+          <p className="font-mono text-xs tracking-[0.14em] uppercase text-[#b4c6ff]">
+            {siteConfig?.writingEyebrow || "WRITING"}
+          </p>
+          <h1 className="display-title text-4xl sm:text-5xl font-bold tracking-tight text-zinc-50 max-w-2xl leading-[1.08]">
+            {siteConfig?.writingTitle || "Notes from building mobile at scale"}
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl">
-            Deep-dives into mobile architectures, telecommunications, embedded engineering, and production systems.
+          <p className="text-base text-zinc-400">
+            {blogs.length} articles &amp; video walkthroughs —{" "}
+            {siteConfig?.writingSubtitle ||
+              "Flutter, native Android, system design, and production engineering."}
           </p>
         </div>
 
-        {/* Search & Tag Filter Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-xl">
-          <div className="relative flex-1 max-w-md">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search by article title, tag, or topic..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/70 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400"
-            />
+        {/* Featured Article Card */}
+        {featuredBlog && (
+          <div className="rounded-2xl bg-[#181c22] border border-white/[0.08] p-6 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6 hover:border-white/20 transition-colors">
+            <div className="space-y-3 max-w-2xl">
+              <div className="font-mono text-xs uppercase tracking-wider text-[#b4c6ff]">
+                FEATURED · {(featuredBlog.tags?.[0] || "ARCHITECTURE").toUpperCase()} ·{" "}
+                {formatShortMonthYear(featuredBlog.createdAt).toUpperCase()}
+              </div>
+
+              <Link
+                to={`/blog/${featuredBlog.slug || featuredBlog.id}`}
+                className="block"
+              >
+                <h2 className="display-title text-2xl sm:text-3xl font-bold text-zinc-50 hover:text-[#b4c6ff] transition-colors leading-snug">
+                  {featuredBlog.title}
+                </h2>
+              </Link>
+
+              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
+                {featuredBlog.excerpt}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 shrink-0">
+              {featuredBlog.youtubeUrl && (
+                <a
+                  href={featuredBlog.youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 hover:border-white/30 text-xs sm:text-sm font-medium text-zinc-200 transition-colors whitespace-nowrap"
+                >
+                  <Youtube size={15} className="text-rose-400" />
+                  <span>YouTube</span>
+                  <ArrowUpRight size={14} />
+                </a>
+              )}
+
+              <Link
+                to={`/blog/${featuredBlog.slug || featuredBlog.id}`}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#b4c6ff] hover:underline whitespace-nowrap"
+              >
+                <span>Read article</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* All Articles Header + Tag Filter Pills */}
+        <section className="space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <h2 className="display-title text-xl sm:text-2xl font-bold text-zinc-50">
+              All articles
+            </h2>
+
+            <div
+              role="tablist"
+              aria-label="Filter articles by tag"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {tagCounts.map((t) => {
+                const isActive = selectedTag === t.label;
+                return (
+                  <button
+                    key={t.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setSelectedTag(t.label)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? "bg-[#b4c6ff] text-[#10141c] font-semibold"
+                        : "border border-white/15 text-zinc-300 hover:border-white/30 hover:text-zinc-100 font-medium"
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        isActive ? "text-[#10141c]/80" : "text-zinc-500"
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {allTags.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-              {allTags.map((tag) => (
-                <button
-                  key={tag}
-                  onClick={() => {
-                    setSelectedTag(tag);
-                    setCurrentPage(1);
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                    selectedTag === tag
-                      ? "bg-cyan-500 text-white shadow-sm"
-                      : "bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-cyan-400/40"
-                  }`}
-                >
-                  {tag}
-                </button>
-              ))}
+          {/* Hairline Article Rows */}
+          {filteredBlogs.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 bg-[#181c22] p-12 text-center text-sm text-zinc-400">
+              No articles match the selected filter.
+            </div>
+          ) : (
+            <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+              {filteredBlogs.map((blog) => {
+                const articleUrl = `/blog/${blog.slug || blog.id}`;
+                const primaryTag = blog.tags?.[0] || "Engineering";
+
+                return (
+                  <div
+                    key={blog.id || blog.slug || blog.title}
+                    className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-8 min-w-0 flex-1">
+                      <span className="font-mono text-xs text-zinc-500 tabular-nums w-24 shrink-0">
+                        {formatShortMonthYear(blog.createdAt)}
+                      </span>
+
+                      <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Link
+                          to={articleUrl}
+                          className="text-base sm:text-lg font-medium text-zinc-100 hover:text-[#b4c6ff] transition-colors"
+                        >
+                          {blog.title}
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {blog.youtubeUrl && (
+                        <a
+                          href={blog.youtubeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/15 hover:border-white/30 text-xs font-mono text-zinc-300 hover:text-zinc-100 transition-colors whitespace-nowrap"
+                          title="Watch attached YouTube video"
+                        >
+                          <Youtube size={13} className="text-rose-400" />
+                          <span>YouTube</span>
+                          <ArrowUpRight size={12} />
+                        </a>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTag(primaryTag)}
+                        className="px-3.5 py-1 rounded-full border border-white/15 text-xs font-mono text-zinc-400 hover:text-zinc-200 hover:border-white/30 transition-colors whitespace-nowrap"
+                      >
+                        {primaryTag}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
-        </div>
-
-        {/* Empty State */}
-        {!loading && filteredBlogs.length === 0 && (
-          <div className="text-center py-20 border border-dashed border-slate-300 dark:border-white/10 rounded-3xl p-8 bg-white/40 dark:bg-slate-900/40">
-            <BookOpen size={40} className="mx-auto text-slate-400 mb-3" />
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white">No articles found</h3>
-            <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
-              {search || selectedTag !== "All"
-                ? "No articles matched your active search query."
-                : "No articles published yet. Publish technical writings from the Admin Studio."}
-            </p>
-          </div>
-        )}
-
-        {/* Articles Grid */}
-        {!loading && filteredBlogs.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {paginatedBlogs.map((blog) => (
-              <Link
-                key={blog.id || blog.slug}
-                to={`/blog/${blog.slug || blog.id}`}
-                className="group rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/50 overflow-hidden backdrop-blur-md transition-all duration-300 hover:border-cyan-500/50 hover:-translate-y-1.5 shadow-lg dark:shadow-2xl flex flex-col justify-between"
-              >
-                <div>
-                  {blog.coverImage && (
-                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-white/10">
-                      <img
-                        src={resolveMediaUrl(blog.coverImage, DEFAULT_BLOG_THUMBNAIL)}
-                        alt={blog.title}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = DEFAULT_BLOG_THUMBNAIL;
-                        }}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                  )}
-
-                  <div className="p-6 space-y-3">
-                    <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400">
-                      <span className="flex items-center gap-1.5">
-                        <Calendar size={12} className="text-cyan-500" />
-                        {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString() : "Recent"}
-                      </span>
-                      {blog.readingTime && (
-                        <span className="flex items-center gap-1">
-                          <Clock size={12} className="text-cyan-500" />
-                          {blog.readingTime}
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                      {blog.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
-                      {blog.excerpt}
-                    </p>
-
-                    {blog.tags && blog.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-2">
-                        {blog.tags.map((t) => (
-                          <span
-                            key={t}
-                            className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300"
-                          >
-                            #{t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="p-6 pt-0 flex items-center justify-between text-xs font-bold text-cyan-600 dark:text-cyan-400">
-                  <span>Read Full Article</span>
-                  <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {/* Pagination Bar */}
-        {!loading && totalPages > 1 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
-        )}
+        </section>
       </main>
 
-      <CleanFooter profile={profile} />
+      <CleanFooter profile={profile} siteConfig={siteConfig} />
     </div>
   );
 }

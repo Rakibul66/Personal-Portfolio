@@ -1,82 +1,138 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Eye, Sparkles, MapPin } from "lucide-react";
-import { ProfileData, apiService } from "../../services/api";
+import {
+  ProfileData,
+  SiteConfigData,
+  apiService,
+  getDownloadableCvUrl,
+} from "../../services/api";
 
 type CleanFooterProps = {
   profile?: ProfileData | null;
+  siteConfig?: SiteConfigData | null;
 };
 
-export default function CleanFooter({ profile }: CleanFooterProps) {
+export default function CleanFooter({ profile, siteConfig }: CleanFooterProps) {
   const currentYear = new Date().getFullYear();
-  const [visitorCount, setVisitorCount] = useState<number>(() => apiService.getInitialVisitCount());
+  const [liveConfig, setLiveConfig] = useState<SiteConfigData>(
+    () => siteConfig || apiService.getInitialSiteConfig()
+  );
 
   useEffect(() => {
-    // Record and fetch genuine database visitor count
-    apiService.recordVisit().then((visits) => {
-      if (visits) setVisitorCount(visits);
-    });
+    if (siteConfig) {
+      setLiveConfig(siteConfig);
+      return;
+    }
+    const sync = () => {
+      apiService.getSiteConfig().then((cfg) => setLiveConfig(cfg));
+    };
+    sync();
+    window.addEventListener("portfolio:updated", sync);
+    return () => window.removeEventListener("portfolio:updated", sync);
+  }, [siteConfig]);
+
+  useEffect(() => {
+    apiService.recordVisit();
   }, []);
 
+  const ctaTitle = liveConfig?.ctaTitle || "Building a mobile team?";
+  const ctaSubtitle = liveConfig?.ctaSubtitle || "Happy to talk lead and staff roles.";
+
   return (
-    <footer className="mt-20 border-t border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-slate-200/80 dark:border-white/5">
-          {/* Left: Identity info */}
-          <div className="space-y-2">
-            <Link to="/" className="text-xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
-              {profile?.name || "MD. RAKIBUL HASAN"}
-            </Link>
-            {profile?.title && (
-              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md">
-                {profile.title}
-              </p>
-            )}
-            {profile?.location && (
-              <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500 pt-1">
-                <MapPin size={13} className="text-cyan-500" />
-                <span>{profile.location}</span>
-              </div>
-            )}
+    <footer className="mt-20">
+      {/* CTA Banner Card */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-14">
+        <div className="rounded-2xl bg-[#181c22] border border-white/[0.08] px-6 sm:px-10 py-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <h2 className="display-title text-2xl sm:text-3xl font-bold tracking-tight text-zinc-50">
+              {ctaTitle}
+            </h2>
+            <p className="text-sm sm:text-base text-zinc-400">
+              {ctaSubtitle}
+            </p>
           </div>
 
-          {/* Right: Live Verified Visitors Card */}
-          <div className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900/90 p-4 sm:p-5 shadow-lg backdrop-blur-md flex items-center gap-5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-              <Eye size={20} />
-            </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to="/contact"
+              className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-sm font-semibold bg-[#b4c6ff] hover:bg-[#c8d6ff] text-[#10141c] transition-colors whitespace-nowrap"
+            >
+              Let&apos;s talk
+            </Link>
 
-            <div>
-              <div className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                <span>Homepage Visitors</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
-                  Live
-                </span>
-              </div>
-
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                {visitorCount.toLocaleString()}
-              </div>
-
-              <div className="text-[10px] uppercase font-bold tracking-widest text-slate-400">
-                Total Visits
-              </div>
-            </div>
+            {profile?.resumeUrl ? (
+              <a
+                href={getDownloadableCvUrl(profile.resumeUrl)}
+                download="MD_Rakibul_Hasan_CV.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-sm font-medium border border-white/15 hover:border-white/30 text-zinc-100 hover:bg-white/[0.04] transition-colors whitespace-nowrap"
+              >
+                View resume
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-sm font-medium border border-white/15 hover:border-white/30 text-zinc-100 hover:bg-white/[0.04] transition-colors whitespace-nowrap"
+              >
+                View resume
+              </button>
+            )}
           </div>
         </div>
+      </div>
 
-        {/* Bottom Nav Row */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <div>
-            © {currentYear} {profile?.name || "MD. Rakibul Hasan"}. All rights reserved.
-          </div>
-          <div className="flex items-center gap-4">
-            <Link to="/projects" className="hover:text-cyan-500 transition-colors">Projects</Link>
-            <Link to="/ventures" className="hover:text-cyan-500 transition-colors">Ventures</Link>
-            <Link to="/blog" className="hover:text-cyan-500 transition-colors">Articles</Link>
-            <Link to="/contact" className="hover:text-cyan-500 transition-colors">Contact</Link>
-          </div>
+      {/* Minimal Bottom Footer Row */}
+      <div className="border-t border-white/[0.08] bg-[#121518]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs sm:text-sm text-zinc-500">
+          <span>
+            &copy; {currentYear} {profile?.name || "MD. Rakibul Hasan"}
+          </span>
+
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-5 sm:gap-6">
+            <Link to="/projects" className="hover:text-zinc-200 transition-colors">
+              Work
+            </Link>
+            <Link to="/ventures" className="hover:text-zinc-200 transition-colors">
+              Ventures
+            </Link>
+            <Link to="/blog" className="hover:text-zinc-200 transition-colors">
+              Writing
+            </Link>
+            <Link to="/resume" className="hover:text-zinc-200 transition-colors">
+              Resume
+            </Link>
+            <Link to="/achievements" className="hover:text-zinc-200 transition-colors">
+              Achievements
+            </Link>
+            <Link to="/contact" className="hover:text-zinc-200 transition-colors">
+              Contact
+            </Link>
+            {profile?.linkedinUrl && (
+              <a
+                href={profile.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-zinc-200 transition-colors"
+              >
+                LinkedIn
+              </a>
+            )}
+            {profile?.githubUrl && (
+              <a
+                href={profile.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-zinc-200 transition-colors"
+              >
+                GitHub
+              </a>
+            )}
+            <Link to="/admin" className="hover:text-zinc-200 transition-colors">
+              Admin
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>
