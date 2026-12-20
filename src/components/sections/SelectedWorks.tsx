@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { ProjectData, SiteConfigData } from "../../services/api";
 
 type SelectedWorksProps = {
@@ -8,11 +8,27 @@ type SelectedWorksProps = {
   siteConfig?: SiteConfigData | null;
 };
 
+const TOP_WORK_LIMIT = 10;
+
 export default function SelectedWorks({ projects, siteConfig }: SelectedWorksProps) {
-  if (!projects || projects.length === 0) return null;
+  const [showAll, setShowAll] = useState(false);
+
+  const sortedProjects = useMemo(() => {
+    if (!projects) return [];
+    return [...projects].sort((a, b) => {
+      const priorityA = a.order && a.order > 0 ? a.order : Number.MAX_SAFE_INTEGER;
+      const priorityB = b.order && b.order > 0 ? b.order : Number.MAX_SAFE_INTEGER;
+      if (priorityA !== priorityB) return priorityA - priorityB;
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+    });
+  }, [projects]);
+
+  if (sortedProjects.length === 0) return null;
 
   const eyebrow = siteConfig?.workEyebrow || "03 — PRODUCTS I'VE LED & SHIPPED";
   const heading = siteConfig?.workTitle || "Selected work";
+  const hasMore = sortedProjects.length > TOP_WORK_LIMIT;
+  const visibleProjects = showAll ? sortedProjects : sortedProjects.slice(0, TOP_WORK_LIMIT);
 
   return (
     <section id="projects" aria-labelledby="projects-heading" className="space-y-6">
@@ -40,7 +56,7 @@ export default function SelectedWorks({ projects, siteConfig }: SelectedWorksPro
 
       {/* 4-Column Metric/Highlight Card Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {projects.slice(0, 6).map((project) => {
+        {visibleProjects.map((project) => {
           const projectUrl = `/projects/${project.id || encodeURIComponent(project.title)}`;
           const categoryLabel = (project.category || "PRODUCT").toUpperCase();
           const yearLabel = project.year || "2025";
@@ -80,6 +96,23 @@ export default function SelectedWorks({ projects, siteConfig }: SelectedWorksPro
           );
         })}
       </div>
+
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => setShowAll((prev) => !prev)}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#181c22] border border-white/10 px-5 py-2.5 text-sm font-semibold text-[#b4c6ff] hover:border-[#b4c6ff]/40 hover:bg-[#1e232b] transition-colors"
+          >
+            <span>
+              {showAll
+                ? "Show less"
+                : `See more my work (${sortedProjects.length - TOP_WORK_LIMIT} more)`}
+            </span>
+            {showAll ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

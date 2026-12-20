@@ -187,7 +187,7 @@ export default function ProjectDetailPage() {
             </div>
 
             {coverImg && (
-              <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-[#181c22]">
+              <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden border border-white/[0.08] bg-[#181c22]">
                 <img
                   src={coverImg}
                   alt={project.title}
@@ -204,25 +204,139 @@ export default function ProjectDetailPage() {
               </div>
             )}
 
-            {project.technologies && project.technologies.length > 0 && (
-              <div className="p-6 rounded-2xl border border-white/[0.08] bg-[#181c22] space-y-2">
+            {/* 4-Column Metadata Bar */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-white/[0.08] divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+              <div className="py-4 lg:pr-6">
                 <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-                  Technologies &amp; Architecture Stack
+                  My Role
                 </div>
-                <div className="text-sm font-mono text-zinc-200">
-                  {project.technologies.join(" · ")}
+                <div className="mt-1 text-sm font-medium text-zinc-100">
+                  {project.featured ? "Lead / Feature Owner" : "Core Engineer"}
                 </div>
               </div>
-            )}
-
-            <div className="rounded-2xl border border-white/[0.08] bg-[#181c22] p-6 sm:p-8 space-y-4">
-              <h2 className="display-title text-xl font-bold text-zinc-50">
-                Project Overview &amp; Execution
-              </h2>
-              <div className="text-base text-zinc-300 leading-relaxed whitespace-pre-wrap">
-                {project.description}
+              <div className="py-4 lg:px-6">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  Client / Scope
+                </div>
+                <div className="mt-1 text-sm font-medium text-zinc-100">
+                  {project.subtitle || project.title}
+                </div>
+              </div>
+              <div className="py-4 lg:px-6">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  Timeline
+                </div>
+                <div className="mt-1 text-sm font-medium text-zinc-100">
+                  {project.year || "2025"}
+                </div>
+              </div>
+              <div className="py-4 lg:pl-6">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                  Platform
+                </div>
+                <div className="mt-1 text-sm font-medium text-zinc-100">
+                  {project.category || "Application"}
+                </div>
               </div>
             </div>
+
+            {/* Two-Column Case Study Body */}
+            {(() => {
+              const rawLines = (project.description || "")
+                .split("\n")
+                .map((l) => l.trim())
+                .filter(Boolean);
+              const bulletLines = rawLines
+                .filter((l) => /^([-•→*]|\d+\.)\s+/.test(l))
+                .map((l) => l.replace(/^([-•→*]|\d+\.)\s+/, ""));
+              const overviewLines = rawLines.filter(
+                (l) => !/^([-•→*]|\d+\.)\s+/.test(l)
+              );
+
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                  {/* Left 2 Columns: Overview + What I owned */}
+                  <div className="lg:col-span-2 space-y-8">
+                    <div className="space-y-3">
+                      <h2 className="display-title text-2xl font-bold text-zinc-50">
+                        Overview
+                      </h2>
+                      <div className="text-base text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                        {overviewLines.length > 0
+                          ? overviewLines.join("\n\n")
+                          : project.description}
+                      </div>
+                    </div>
+
+                    {bulletLines.length > 0 && (
+                      <div className="space-y-3">
+                        <h2 className="display-title text-2xl font-bold text-zinc-50">
+                          What I owned
+                        </h2>
+                        <ul className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
+                          {bulletLines.map((item, idx) => (
+                            <li
+                              key={idx}
+                              className="py-3.5 flex items-start gap-3 text-sm sm:text-base text-zinc-300 leading-relaxed"
+                            >
+                              <span className="text-[#b4c6ff] mt-0.5 shrink-0">→</span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right Sidebar: Impact + Stack */}
+                  <aside className="space-y-4">
+                    <div className="rounded-2xl border border-white/[0.08] bg-[#181c22] p-6 space-y-5">
+                      <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                        Impact
+                      </div>
+                      <div className="space-y-4">
+                        <div>
+                          <div className="display-title text-2xl font-bold text-zinc-50">
+                            {project.subtitle || "Production"}
+                          </div>
+                          <div className="text-xs text-zinc-400 mt-0.5">
+                            {project.category || "Shipped product"}
+                          </div>
+                        </div>
+                        {project.featured && (
+                          <div>
+                            <div className="display-title text-2xl font-bold text-zinc-50">
+                              Featured
+                            </div>
+                            <div className="text-xs text-zinc-400 mt-0.5">
+                              Highlighted case study
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {project.technologies && project.technologies.length > 0 && (
+                      <div className="rounded-2xl border border-white/[0.08] bg-[#181c22] p-6 space-y-3">
+                        <div className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                          Stack
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {project.technologies.map((tech) => (
+                            <span
+                              key={tech}
+                              className="px-3 py-1 rounded-full text-xs font-medium bg-[#121518] border border-white/10 text-zinc-300"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </aside>
+                </div>
+              );
+            })()}
 
             {relatedProjects.length > 0 && (
               <div className="pt-8 space-y-4 border-t border-white/[0.08]">

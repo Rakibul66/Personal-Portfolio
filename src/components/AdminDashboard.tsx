@@ -1843,6 +1843,24 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                           <option value="Open-Source Package">Open-Source Package / Plugin</option>
                         </select>
                       </div>
+                      <div>
+                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
+                          Priority (1 = Top)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          placeholder="e.g. 1 (0 = default)"
+                          value={projectForm.order ?? 0}
+                          onChange={(e) =>
+                            setProjectForm({
+                              ...projectForm,
+                              order: Math.max(0, parseInt(e.target.value || "0", 10) || 0),
+                            })
+                          }
+                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
                     </div>
 
                     <div>
