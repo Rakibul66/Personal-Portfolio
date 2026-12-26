@@ -1,158 +1,176 @@
-# 👨‍💻 MD. Rakibul Hasan - Full-Stack Portfolio & CMS Studio
+# MD. Rakibul Hasan — Portfolio & CMS Studio
 
-A modern, high-performance personal portfolio, digital asset marketplace, and real CMS administrative studio built with **React 18, TypeScript, Tailwind CSS, NestJS 10, Prisma ORM, and PostgreSQL**.
-
----
-
-## 🚀 Key Features
-
-- **Dynamic Public Portfolio**:
-  - **Selected Works**: Responsive 3-column project showcase with technology badges, external links (Play Store, GitHub, Live Demo), and media preview.
-  - **In-House Ventures & Income Sites**: Showcase of proprietary micro-SaaS platforms, developer kits, and revenue metrics.
-  - **Launch Archive & Video Showcase**: Interactive carousel supporting YouTube embeds and uploaded HTML5 video playback (`.mp4`, `.webm`).
-  - **Client Reviews & Testimonials**: Verified client reviews featuring 5-star ratings, quotes, company associations, and attached video reviews (with automatic YouTube Shorts / standard watch URL parsing).
-  - **Technical Articles & Insights**: Engineering blog articles with tag filtering and dedicated article reader pages.
-  - **Multi-Page Catalog Routes**:
-    - `/` — Homepage with hero, selected works, intro video / showcase, ventures, verified reviews, and real visitor counter.
-    - `/projects` — Archive with search, category filtering, 3 display themes (Grid, Cinematic Showcase, Minimal List), and pagination.
-    - `/projects/:id` — Dedicated full-page project details route with live preview, deep breakdown, technologies, and related works.
-    - `/ventures` — Independent digital asset portfolio.
-    - `/blog` — Technical publications catalog with tag filtering.
-    - `/blog/:slug` — Dedicated full-page article reader.
-    - `/contact` — Direct message proposals with automatic database persistence.
-
-- **Admin Control Studio (`/admin`)**:
-  - Secure JWT authentication (`admin@rakibulhr.dev`).
-  - **List-First UX**: Clean data tables displayed first with edit/delete actions, search filters, and top "+ Add" buttons that open dedicated forms.
-  - **Cloud Media Pipeline (Cloudinary)**: Uploaded images, developer intro videos, demo clips, and CV documents (PDF/DOCX) stream directly to Cloudinary CDN with permanent HTTPS URLs.
-  - Full management of Projects, In-House Ventures, Showcase & Intro Videos, Client Reviews, Articles, Companies, Education, Bio Links, and CV Upload.
-  - Real-time visitor tracking and analytics.
+A full-stack personal portfolio and CMS admin studio built with **React 18**, **TypeScript**, **Tailwind CSS**, **NestJS 10**, **Prisma ORM**, and **PostgreSQL**.
 
 ---
 
-## 🛠️ Architecture & Tech Stack
+## Live Architecture & Where It Is Deployed
 
-- **Frontend**: React 18, TypeScript, Vite 5, Tailwind CSS, Framer Motion, Lucide Icons, Swiper
-- **Backend API**: NestJS 10, TypeScript, Prisma ORM 5, Passport JWT, Multer Memory Storage
-- **Database**: PostgreSQL (Hosted on **Neon.tech** cloud)
-- **Cloud Storage & CDN**: **Cloudinary** for permanent media (images, videos, CV files)
+| Layer | Platform | Details |
+| :--- | :--- | :--- |
+| **Frontend** | **Vercel** | React + Vite SPA (`vercel.json` handles client-side route rewrites) |
+| **Backend API** | **Render** | NestJS REST API (`server/` root directory, Node runtime, `render.yaml`) |
+| **Database** | **Neon.tech** | Serverless PostgreSQL connected via Prisma ORM (`DATABASE_URL`) |
+| **Media Storage / CDN** | **Cloudinary** | Stores uploaded images, videos, certificates, and CV PDFs |
+
+```text
+Frontend (Vercel)  ──►  Backend API (Render)  ──►  PostgreSQL (Neon.tech)
+                              │
+                              └──►  Media CDN (Cloudinary)
+```
 
 ---
 
-## 💻 Getting Started Locally
+## Tech Stack
+
+### Frontend (`/`)
+- **Framework**: React 18, TypeScript, Vite 5
+- **Routing**: React Router DOM 7
+- **Styling**: Tailwind CSS 3, PostCSS, custom CSS orbital wheel animations
+- **Icons & UI**: Lucide React, Radix UI (`dialog`, `tooltip`), Framer Motion, Swiper
+- **Testing**: Bun Test (`src/services/api.test.ts`)
+
+### Backend (`/server`)
+- **Framework**: NestJS 10, TypeScript
+- **ORM & Database**: Prisma ORM 5, PostgreSQL (Neon.tech)
+- **Authentication**: Passport JWT, `bcrypt` password hashing
+- **Validation & Security**: `class-validator`, `class-transformer`, `@nestjs/throttler`
+- **File Uploads**: Multer memory storage + `cloudinary` + `streamifier`
+
+---
+
+## Pages & Features
+
+### Public Routes
+- **`/` (Home)** — Minimalist overview with Header, Executive Hero & Career Proof, and Career Arc timeline.
+- **`/projects` (Projects)** — Filterable project showcase:
+  - Dual filter pills with live counts: **Type** (`All`, `App`, `Web`, `Both`) and **Made For** (`All`, `Client`, `Office`, `Personal`).
+  - Priority-based sorting (`order`, `1 = Top`).
+  - Shows **max 10 cards initially**; an animated **See more** button with bouncing arrow reveals the rest on click.
+  - Cards display cover image, type & scope badges, year, problem solved / summary, key features preview, and tech tags.
+- **`/projects/:id`** — Dedicated project detail page with full overview, media, technologies, and external links.
+- **`/career` / `/resume` (Career)** — Clean career profile with `Download PDF` button, Experience timeline, Skills, Education, and Certifications & Achievements.
+- **`/achievements` (Achievements)** — 3-column image card grid featuring framed certificate/press image preview, title, issuer, short description, bottom-left date, bottom-right **`VERIFY ↗`** link, category filter pills, and lightbox detail modal.
+- **`/ventures` (Ventures)** — In-house ventures and digital products.
+- **`/contact` (Contact)** — Animated circular orbital wheel centered around your profile image with 6 upright orbiting icons: **WhatsApp**, **Phone**, **Email**, **LinkedIn**, **GitHub**, and **CodeCanyon**. Pauses on hover/focus with copy & open-link controls.
+
+### Admin Control Studio (`/admin`)
+- Protected by JWT authentication (`ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+- **Projects**: Add/edit with Project Type (`App`/`Web`/`Both`), Scope (`Client`/`Office`/`Personal`), Priority (`1 = Top`), Tech Selector, Problem Solved, Key Features (one per line), cover image upload/URL, and links.
+- **Achievements**: 3-column card list + form with **Live Card Preview** (image upload/URL, title, issuer, short description, date, verify URL, optional category & credential ID).
+- **Profile & Contact Wheel Links**: Dedicated inputs for all 6 Contact Wheel channels (WhatsApp, Phone Number, Email Address, LinkedIn URL, GitHub URL, CodeCanyon URL), avatar, intro video, and CV upload.
+- **Other Modules**: Hero/Stats/Site Config, Career Arc, Education, Skills Matrix, In-House Ventures, Client Reviews, Hobbies, and Inquiries Inbox.
+
+---
+
+## Local Development
 
 ### Prerequisites
-- Node.js (v18+)
-- npm
+- Node.js v18+ (and `npm`)
+- Optional: `bun` (for running unit tests)
 
-### 1. Backend Setup (NestJS + Prisma + PostgreSQL)
+### 1. Backend (`/server`)
 ```bash
 cd server
 npm install
 ```
-Ensure your `server/.env` contains your PostgreSQL connection string:
+
+Create `server/.env`:
 ```env
-DATABASE_URL="postgresql://neondb_owner:...@ep-weathered-surf-azl49bdw-pooler.c-3.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
-JWT_SECRET="rakibul_secret_jwt_key_2026_super_secure"
+DATABASE_URL="postgresql://<user>:<password>@<neon-host>/<db>?sslmode=require"
+JWT_SECRET="your-secure-random-jwt-secret"
 PORT=4000
+ADMIN_EMAIL="admin@example.com"
+ADMIN_PASSWORD="your-strong-password"
+CLOUDINARY_CLOUD_NAME="your-cloud-name"
+CLOUDINARY_API_KEY="your-api-key"
+CLOUDINARY_API_SECRET="your-api-secret"
 ```
-Sync database schema and start the API:
+
+Push the Prisma schema and start the dev server:
 ```bash
+npx prisma generate
 npx prisma db push
 npm run start:dev
 ```
-*API runs at: `http://localhost:4000`*
+API runs at `http://localhost:4000`.
 
-### 2. Frontend Setup (React + Vite)
-In the project root:
+### 2. Frontend (root)
 ```bash
 npm install
+```
+
+Create `.env` in the root (optional for local preview mode):
+```env
+VITE_API_URL="http://localhost:4000"
+```
+
+Start the frontend:
+```bash
 npm run dev
 ```
-*Frontend runs at: `http://localhost:5173`*
+App runs at `http://localhost:3000`.
 
----
+### 3. Build & Verify
+```bash
+# Frontend
+npx tsc --noEmit
+npm run build
+bun test src/services/api.test.ts
 
-## 🔐 Admin Studio Access
-
-The Admin Studio is located at `/admin` (e.g. `https://your-domain.com/admin` or `http://localhost:5173/admin`).
-- Initial login credentials are set via the `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables in your server `.env` or deployment dashboard.
-- Password hashes are securely verified via bcrypt, and sessions use signed JWT bearer tokens.
-
----
-
-## 📡 REST API Endpoints Summary
-
-> 📘 **Full API Documentation**: Complete request/response schemas, JWT auth guides, and payload examples are available in [API_DOCUMENTATION.md](file:///Users/roxy/Downloads/RakibulHR/API_DOCUMENTATION.md).
-
-| Method | Endpoint | Access | Purpose |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/` | Public | Live API Health Check & Route Index |
-| `POST` | `/auth/login` | Public | Acquire Admin Bearer JWT Token |
-| `GET` | `/projects` | Public | List portfolio projects |
-| `POST` | `/projects` | Admin | Create new project |
-| `PATCH` | `/projects/:id` | Admin | Update project |
-| `DELETE` | `/projects/:id` | Admin | Delete project |
-| `GET` | `/ventures` | Public | List in-house ventures |
-| `POST` | `/ventures` | Admin | Add venture/income site |
-| `GET` | `/showcase` | Public | List video showcase items |
-| `POST` | `/showcase` | Admin | Add YouTube or uploaded demo |
-| `GET` | `/profile/references` | Public | List client reviews & testimonials |
-| `POST` | `/profile/references` | Admin | Add client review with optional video |
-| `PATCH` | `/profile/references/:id` | Admin | Update client review |
-| `POST` | `/upload` | Admin | Upload images/videos from device (up to 100MB) |
-| `POST` | `/messages` | Public | Submit proposal/inquiry message |
-| `GET` | `/messages` | Admin | View inbox inquiries |
-
----
-
-## 🌐 Production Deployment Guide (100% Free Forever)
-
-This project is architected for zero-cost production deployment using **Render** (Backend API), **Vercel** (Frontend), and **Neon.tech** (Cloud Database).
-
-```
-┌─────────────────────────────────┐       ┌─────────────────────────────────┐
-│     Frontend (Vercel)           │ ───►  │     Backend API (Render.com)    │
-│  https://rakibulhr.dev          │       │  https://rakibulhr-api.onrender │
-└─────────────────────────────────┘       └────────────────┬────────────────┘
-                                                           │
-                                                           ▼
-                                          ┌─────────────────────────────────┐
-                                          │  Neon.tech PostgreSQL (Active)  │
-                                          └─────────────────────────────────┘
+# Backend
+cd server && npm run build
 ```
 
-### 1. Backend Deployment on Render.com
-1. Sign in to [Render.com](https://render.com) with GitHub.
-2. Click **New +** → **Web Service**.
-3. Select the repository `Rakibul66/RakibulHR`.
-4. Configure with these settings:
-   - **Branch**: `2.0` *(or `main` if merged)*
+---
+
+## Deployment Guide
+
+### 1. Backend on Render
+Configured via [`render.yaml`](./render.yaml) / [`server/render.yaml`](./server/render.yaml):
+1. Create a **New Web Service** on [Render](https://render.com) connected to this GitHub repository.
+2. Settings:
    - **Root Directory**: `server`
    - **Runtime**: `Node`
    - **Build Command**: `npm install && npx prisma generate && npm run build`
    - **Start Command**: `node dist/src/main`
-5. Under **Environment Variables**, configure your private credentials:
-   - `DATABASE_URL`: `your-neon-postgres-connection-string`
-   - `JWT_SECRET`: `your-secure-random-jwt-secret`
-   - `PORT`: `4000`
-   - `ADMIN_EMAIL`: `your-admin-email`
-   - `ADMIN_PASSWORD`: `your-strong-admin-password`
-6. Click **Deploy Web Service**. You will receive your public API endpoint:
-   `https://rakibulhr-api.onrender.com`
+3. Set Environment Variables: `NODE_ENV=production`, `PORT=10000`, `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and Cloudinary credentials.
+4. After schema updates, run `npx prisma db push` against your production `DATABASE_URL` so new columns (`codecanyonUrl`, `projectType`, `scope`, `problemSolved`, `features`) are synced.
 
-### 2. Frontend Deployment on Vercel
-1. Open your project on [Vercel](https://vercel.com).
-2. Go to **Settings** → **Environment Variables**.
-3. Add:
-   - **Key**: `VITE_API_URL`
-   - **Value**: `https://rakibulhr-api.onrender.com` *(your Render API URL)*
-4. Redeploy. Your SPA routing is pre-configured via `vercel.json` to handle all direct page links (`/projects`, `/ventures`, `/blog`, `/contact`, `/admin`).
+### 2. Frontend on Vercel
+Configured via [`vercel.json`](./vercel.json) (SPA fallback rewrite):
+1. Import the repository on [Vercel](https://vercel.com).
+2. Add Environment Variable:
+   - **`VITE_API_URL`** = your Render backend URL (e.g. `https://rakibulhr-api.onrender.com`)
+3. Deploy.
 
 ---
 
-## 🔍 SEO & Web Quality
+## REST API Reference
 
-- **Meta Tags**: Optimized Open Graph, Twitter Cards, Google indexing directives, canonical tags, and mobile viewport configuration in `index.html`.
-- **Search Engine Discovery**: Includes `public/robots.txt` and `public/sitemap.xml` mapping all public routes.
-- **Performance**: Zero dummy static data; asynchronous state loading with fallbacks and responsive layouts.
+Full request/response documentation is available in [API_DOCUMENTATION.md](./API_DOCUMENTATION.md).
+
+| Method | Endpoint | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Public | Health check & route index |
+| `POST` | `/auth/login` | Public | Admin login (returns JWT) |
+| `GET` | `/profile` | Public | Profile & Contact Wheel links |
+| `PATCH` | `/profile` | Admin | Update profile & contact links |
+| `GET` | `/projects` | Public | List projects |
+| `POST` | `/projects` | Admin | Create project |
+| `PATCH` | `/projects/:id` | Admin | Update project |
+| `DELETE` | `/projects/:id` | Admin | Delete project |
+| `GET` | `/achievements` | Public | List achievements & certificates |
+| `POST` | `/achievements` | Admin | Create achievement card |
+| `PATCH` | `/achievements/:id` | Admin | Update achievement card |
+| `DELETE` | `/achievements/:id` | Admin | Delete achievement card |
+| `GET` | `/ventures` | Public | List in-house ventures |
+| `POST` | `/upload` | Admin | Upload media/CV to Cloudinary |
+| `POST` | `/messages` | Public | Submit inquiry message |
+| `GET` | `/messages` | Admin | View inbox inquiries |
+
+---
+
+## SEO & Config
+- Meta tags, Open Graph, and Twitter cards are configured in [`index.html`](./index.html).
+- `public/robots.txt` and `public/sitemap.xml` are included for search indexing.

@@ -70,6 +70,10 @@ export interface ProjectData {
   description: string;
   technologies: string[];
   category?: string;
+  projectType?: string;
+  scope?: string;
+  problemSolved?: string;
+  features?: string[];
   imageUrl?: string;
   images?: string[];
   githubUrl?: string;
@@ -201,6 +205,7 @@ export interface ProfileData {
   resumeUrl?: string;
   githubUrl?: string;
   linkedinUrl?: string;
+  codecanyonUrl?: string;
   facebookUrl?: string;
   twitterUrl?: string;
   email?: string;

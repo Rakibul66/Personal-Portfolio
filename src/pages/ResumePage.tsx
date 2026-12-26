@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Download, ArrowRight, ArrowUpRight } from "lucide-react";
+import { Download, ArrowUpRight } from "lucide-react";
 import Header from "../components/sections/Header";
 import CleanFooter from "../components/sections/CleanFooter";
 import {
@@ -46,7 +45,6 @@ export default function ResumePage() {
 
   const workExperiences = experiences.filter((e) => e.type !== "EDUCATION");
   const educations = experiences.filter((e) => e.type === "EDUCATION");
-  const currentYear = new Date().getFullYear();
 
   return (
     <div className="min-h-screen bg-[#121518] text-zinc-100 font-sans">
@@ -60,7 +58,7 @@ export default function ResumePage() {
         {/* Top Resume Intro */}
         <section className="space-y-5">
           <p className="font-mono text-xs tracking-[0.14em] uppercase text-[#b4c6ff]">
-            RESUME · UPDATED {currentYear}
+            CAREER
           </p>
 
           <h1 className="display-title text-4xl sm:text-5xl font-bold tracking-tight text-zinc-50 leading-[1.06]">
@@ -96,13 +94,6 @@ export default function ResumePage() {
                 <span>Download PDF</span>
               </button>
             )}
-
-            <Link
-              to="/contact"
-              className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-sm font-medium border border-white/15 hover:border-white/30 text-zinc-100 hover:bg-white/[0.04] transition-colors"
-            >
-              Contact
-            </Link>
           </div>
         </section>
 
@@ -146,14 +137,6 @@ export default function ResumePage() {
                           · {exp.company}
                         </span>
                       </h3>
-
-                      <Link
-                        to="/projects"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#b4c6ff] hover:underline whitespace-nowrap shrink-0"
-                      >
-                        <span>Projects</span>
-                        <ArrowRight size={12} />
-                      </Link>
                     </div>
 
                     {exp.details && exp.details.length > 0 && (

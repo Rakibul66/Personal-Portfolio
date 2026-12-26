@@ -34,6 +34,7 @@ export const initialProfile: ProfileData = {
   resumeUrl: "",
   githubUrl: "https://github.com/Rakibul66",
   linkedinUrl: "https://www.linkedin.com/in/rakibul001/",
+  codecanyonUrl: "https://codecanyon.net/user/corbincore/portfolio",
   facebookUrl: "https://www.facebook.com/Rakibulhasanroxy1466/",
   email: "contact@rakibulhr.dev",
   phone: "+880 1315861003",

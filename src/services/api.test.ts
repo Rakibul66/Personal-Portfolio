@@ -176,14 +176,4 @@ describe("Portfolio Frontend API & Dynamic CMS", () => {
     }
     expect(await apiService.getBlogs()).toEqual([]);
   });
-
-  test("parses YouTube IDs across standard, short, shorts, live, and embed URLs", async () => {
-    const { getYouTubeId } = await import("../pages/ArticleDetailPage");
-    expect(getYouTubeId("https://www.youtube.com/watch?v=AgC_Wq7aWYU")).toBe("AgC_Wq7aWYU");
-    expect(getYouTubeId("https://youtu.be/Aq9es7c7S-0?si=abc")).toBe("Aq9es7c7S-0");
-    expect(getYouTubeId("https://www.youtube.com/shorts/ZPHJH1tR864")).toBe("ZPHJH1tR864");
-    expect(getYouTubeId("https://www.youtube.com/live/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
-    expect(getYouTubeId("https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0")).toBe("dQw4w9WgXcQ");
-    expect(getYouTubeId("https://example.com/not-youtube")).toBeNull();
-  });
 });

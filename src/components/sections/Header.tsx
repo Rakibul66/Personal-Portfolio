@@ -15,9 +15,8 @@ export default function Header({ brandName, profile, siteConfig }: HeaderProps) 
 
   const navLinks = [
     { label: "Overview", path: "/" },
-    { label: "Work", path: "/projects" },
-    { label: "Writing", path: "/blog" },
-    { label: "Resume", path: "/resume" },
+    { label: "Projects", path: "/projects" },
+    { label: "Career", path: "/resume" },
     { label: "Achievements", path: "/achievements" },
   ];
 

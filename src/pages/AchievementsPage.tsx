@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Award, ArrowUpRight, X } from "lucide-react";
+import { Award, ExternalLink, X } from "lucide-react";
 import Header from "../components/sections/Header";
 import CleanFooter from "../components/sections/CleanFooter";
 import {
@@ -62,47 +62,52 @@ export default function AchievementsPage() {
         siteConfig={siteConfig}
       />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-16 space-y-10">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 space-y-10">
         <div className="space-y-4">
           <p className="font-mono text-xs tracking-[0.14em] uppercase text-[#b4c6ff]">
-            ACHIEVEMENTS &amp; CERTIFICATES
+            — RECOGNITION
           </p>
-          <h1 className="display-title text-4xl sm:text-5xl font-bold tracking-tight text-zinc-50 max-w-2xl leading-[1.08]">
-            Verified credentials, awards &amp; milestones
+          <h1 className="display-title text-4xl sm:text-5xl font-bold tracking-tight text-zinc-50 leading-[1.08]">
+            Achievements &amp; <span className="text-[#b4c6ff]">credentials</span>
           </h1>
+          <p className="text-sm sm:text-base text-zinc-400 max-w-2xl">
+            Awards, certifications, features, and milestones worth marking.
+          </p>
 
-          <div
-            role="tablist"
-            aria-label="Filter achievements by category"
-            className="flex flex-wrap items-center gap-2.5 pt-2"
-          >
-            {categoryCounts.map((cat) => {
-              const isActive = selectedCategory === cat.label;
-              return (
-                <button
-                  key={cat.label}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setSelectedCategory(cat.label)}
-                  className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? "bg-[#b4c6ff] text-[#10141c] font-semibold"
-                      : "border border-white/15 text-zinc-300 hover:border-white/30 hover:text-zinc-100 font-medium"
-                  }`}
-                >
-                  <span>{cat.label}</span>
-                  <span
-                    className={`font-mono text-[11px] tabular-nums ${
-                      isActive ? "text-[#10141c]/80" : "text-zinc-500"
+          {categoryCounts.length > 2 && (
+            <div
+              role="tablist"
+              aria-label="Filter achievements by category"
+              className="flex flex-wrap items-center gap-2.5 pt-2"
+            >
+              {categoryCounts.map((cat) => {
+                const isActive = selectedCategory === cat.label;
+                return (
+                  <button
+                    key={cat.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setSelectedCategory(cat.label)}
+                    className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? "bg-[#b4c6ff] text-[#10141c] font-semibold"
+                        : "border border-white/15 text-zinc-300 hover:border-white/30 hover:text-zinc-100 font-medium"
                     }`}
                   >
-                    {cat.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    <span>{cat.label}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        isActive ? "text-[#10141c]/80" : "text-zinc-500"
+                      }`}
+                    >
+                      {cat.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {filtered.length === 0 ? (
@@ -110,79 +115,83 @@ export default function AchievementsPage() {
             No achievements posted in this category yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((item) => {
               const certImg = resolveMediaUrl(item.certificateImage);
               return (
                 <article
                   key={item.id || item.title}
-                  className="rounded-2xl border border-white/[0.08] bg-[#181c22] overflow-hidden flex flex-col justify-between hover:border-white/20 transition-colors"
+                  className="group rounded-2xl border border-white/[0.08] bg-[#181c22] overflow-hidden flex flex-col hover:border-[#b4c6ff]/40 transition-all duration-300 hover:-translate-y-0.5 shadow-lg shadow-black/20"
                 >
-                  {certImg ? (
-                    <button
-                      type="button"
-                      onClick={() => setActiveCert(item)}
-                      className="aspect-[16/9] w-full overflow-hidden bg-[#121518] border-b border-white/[0.06]"
-                    >
-                      <img
-                        src={certImg}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ) : null}
+                  {/* Top Image Frame */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveCert(item)}
+                    className="block w-full p-2.5 pb-0 text-left focus-visible:outline-none"
+                    aria-label={`View full details for ${item.title}`}
+                  >
+                    <div className="aspect-[16/10] w-full rounded-xl overflow-hidden bg-[#121518] border border-white/[0.06] flex items-center justify-center">
+                      {certImg ? (
+                        <img
+                          src={certImg}
+                          alt={item.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center gap-2 text-zinc-600">
+                          <Award size={36} className="text-[#b4c6ff]/50" />
+                          <span className="font-mono text-[10px] uppercase tracking-widest">
+                            {item.category || "Achievement"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </button>
 
-                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-                          {item.category || "Certification"} · {item.date}
-                        </span>
-                        {!certImg && (
-                          <Award size={16} className="text-[#b4c6ff]" />
-                        )}
-                      </div>
-
-                      <h2 className="display-title text-xl font-bold text-zinc-50">
+                  {/* Card Content */}
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-5">
+                    <div className="space-y-1.5">
+                      <h2
+                        onClick={() => setActiveCert(item)}
+                        className="display-title text-lg font-bold text-zinc-50 leading-snug cursor-pointer group-hover:text-[#b4c6ff] transition-colors"
+                      >
                         {item.title}
                       </h2>
 
-                      <p className="text-xs font-semibold text-[#b4c6ff]">
+                      <p className="text-xs font-medium text-zinc-400">
                         {item.issuer}
                       </p>
 
-                      <p className="text-sm text-zinc-400 leading-relaxed">
+                      <p className="text-sm text-zinc-400/90 leading-relaxed pt-1 line-clamp-3">
                         {item.description}
                       </p>
                     </div>
 
-                    <div className="pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setActiveCert(item)}
-                        className="font-semibold text-zinc-200 hover:text-[#b4c6ff] transition-colors"
-                      >
-                        Inspect full details
-                      </button>
+                    {/* Footer: Date + Verify */}
+                    <div className="pt-3.5 border-t border-white/[0.06] flex items-center justify-between gap-3">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500 tabular-nums">
+                        {item.date}
+                      </span>
 
-                      <div className="flex items-center gap-3">
-                        {item.credentialId && (
-                          <span className="font-mono text-zinc-500">
-                            ID: {item.credentialId}
-                          </span>
-                        )}
-                        {item.credentialUrl && (
-                          <a
-                            href={item.credentialUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-[#b4c6ff] hover:underline"
-                          >
-                            <span>Verify</span>
-                            <ArrowUpRight size={13} />
-                          </a>
-                        )}
-                      </div>
+                      {item.credentialUrl ? (
+                        <a
+                          href={item.credentialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#b4c6ff] hover:text-[#d5e0ff] transition-colors"
+                        >
+                          <span>Verify</span>
+                          <ExternalLink size={12} />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveCert(item)}
+                          className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400 hover:text-[#b4c6ff] transition-colors"
+                        >
+                          Details
+                        </button>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -194,7 +203,7 @@ export default function AchievementsPage() {
 
       {activeCert && (
         <div
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           onClick={() => setActiveCert(null)}
         >
           <div
@@ -214,7 +223,7 @@ export default function AchievementsPage() {
 
             <div className="space-y-1.5 pr-10">
               <div className="font-mono text-xs uppercase tracking-wider text-[#b4c6ff]">
-                {activeCert.category || "Certification"} · {activeCert.date}
+                {activeCert.category || "Achievement"} · {activeCert.date}
               </div>
               <h3 className="display-title text-2xl font-bold text-zinc-50">
                 {activeCert.title}
@@ -222,7 +231,7 @@ export default function AchievementsPage() {
               <p className="text-sm text-zinc-400">
                 Issued by {activeCert.issuer}
                 {activeCert.credentialId
-                  ? ` · Credential ID: ${activeCert.credentialId}`
+                  ? ` · ID: ${activeCert.credentialId}`
                   : ""}
               </p>
             </div>
@@ -232,7 +241,7 @@ export default function AchievementsPage() {
                 <img
                   src={resolveMediaUrl(activeCert.certificateImage)}
                   alt={activeCert.title}
-                  className="w-full max-h-[440px] object-contain mx-auto"
+                  className="w-full max-h-[460px] object-contain mx-auto"
                 />
               </div>
             )}
@@ -250,7 +259,7 @@ export default function AchievementsPage() {
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#b4c6ff] hover:bg-[#c8d6ff] text-[#10141c] transition-colors"
                 >
                   <span>Verify Official Credential</span>
-                  <ArrowUpRight size={15} />
+                  <ExternalLink size={14} />
                 </a>
               </div>
             )}

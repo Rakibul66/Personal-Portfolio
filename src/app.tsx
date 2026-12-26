@@ -3,22 +3,12 @@ import { ExternalLink, X } from "lucide-react";
 import * as Data from "./data/portfolioData";
 import Header from "./components/sections/Header";
 import HeroSection from "./components/sections/HeroSection";
-import SkillsMatrixSection from "./components/sections/SkillsMatrixSection";
 import AcademicAndExperienceSection from "./components/sections/AcademicAndExperienceSection";
-import SelectedWorks from "./components/sections/SelectedWorks";
-import InHouseVenturesSection from "./components/sections/InHouseVenturesSection";
-import AchievementsSection from "./components/sections/AchievementsSection";
-import ClientReviewsSection from "./components/sections/ClientReviewsSection";
-import CleanFooter from "./components/sections/CleanFooter";
 import {
   apiService,
-  ProjectData,
   ExperienceData,
   ProfileData,
-  ReferenceData,
   SiteConfigData,
-  SkillGroupData,
-  AchievementData,
 } from "./services/api";
 
 type HireDialogProps = {
@@ -115,9 +105,6 @@ function HireDialog({ open, onClose }: HireDialogProps) {
 export default function App() {
   const [isHireDialogOpen, setIsHireDialogOpen] = useState(false);
 
-  const [liveProjects, setLiveProjects] = useState<ProjectData[]>(() =>
-    apiService.getInitialProjects()
-  );
   const [liveExperiences, setLiveExperiences] = useState<ExperienceData[]>(() =>
     apiService.getInitialExperiences()
   );
@@ -127,23 +114,11 @@ export default function App() {
   const [liveSiteConfig, setLiveSiteConfig] = useState<SiteConfigData>(() =>
     apiService.getInitialSiteConfig()
   );
-  const [liveSkillGroups, setLiveSkillGroups] = useState<SkillGroupData[]>(() =>
-    apiService.getInitialSkillGroups()
-  );
-  const [liveAchievements, setLiveAchievements] = useState<AchievementData[]>(() =>
-    apiService.getInitialAchievements()
-  );
-  const [liveReviews, setLiveReviews] = useState<ReferenceData[]>(() =>
-    apiService.getInitialReferences()
-  );
 
   useEffect(() => {
     let isMounted = true;
 
     const loadAll = () => {
-      apiService.getProjects().then((data) => {
-        if (data && isMounted) setLiveProjects(data);
-      });
       apiService.getExperiences().then((data) => {
         if (data && isMounted) setLiveExperiences(data);
       });
@@ -153,18 +128,10 @@ export default function App() {
       apiService.getSiteConfig().then((data) => {
         if (data && isMounted) setLiveSiteConfig(data);
       });
-      apiService.getSkillGroups().then((data) => {
-        if (data && isMounted) setLiveSkillGroups(data);
-      });
-      apiService.getAchievements().then((data) => {
-        if (data && isMounted) setLiveAchievements(data);
-      });
-      apiService.getReferences().then((data) => {
-        if (data && isMounted) setLiveReviews(data);
-      });
     };
 
     loadAll();
+    apiService.recordVisit();
     window.addEventListener("portfolio:updated", loadAll);
 
     return () => {
@@ -181,7 +148,7 @@ export default function App() {
         siteConfig={liveSiteConfig}
       />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-10 space-y-20">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-20 space-y-20">
         {/* 1. Executive Hero & Career Proof */}
         <HeroSection
           profile={liveProfile}
@@ -194,27 +161,8 @@ export default function App() {
           liveExperiences={liveExperiences}
           siteConfig={liveSiteConfig}
         />
-
-        {/* 3. Technical Stack */}
-        <SkillsMatrixSection skillGroups={liveSkillGroups} />
-
-        {/* 4. Selected Work (4-Column Impact Grid) */}
-        <SelectedWorks projects={liveProjects} siteConfig={liveSiteConfig} />
-
-        {/* 5. In-House Ventures & Platforms */}
-        <InHouseVenturesSection />
-
-        {/* 6. Achievements & Certifications */}
-        <AchievementsSection
-          achievements={liveAchievements}
-          siteConfig={liveSiteConfig}
-        />
-
-        {/* 7. Client & Leadership Endorsements */}
-        {liveReviews.length > 0 && <ClientReviewsSection reviews={liveReviews} />}
       </main>
 
-      <CleanFooter profile={liveProfile} siteConfig={liveSiteConfig} />
       <HireDialog open={isHireDialogOpen} onClose={() => setIsHireDialogOpen(false)} />
     </div>
   );

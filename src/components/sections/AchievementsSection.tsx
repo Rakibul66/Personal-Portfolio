@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Award, ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { Award, ArrowRight, ExternalLink, X } from "lucide-react";
 import {
   AchievementData,
   SiteConfigData,
@@ -47,84 +47,83 @@ export default function AchievementsSection({
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {achievements.slice(0, 4).map((item) => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {achievements.slice(0, 6).map((item) => {
           const certImg = resolveMediaUrl(item.certificateImage);
           return (
-            <div
+            <article
               key={item.id || item.title}
-              className="rounded-2xl bg-[#181c22] border border-white/[0.08] p-6 flex flex-col justify-between gap-4 hover:border-white/20 transition-colors"
+              className="group rounded-2xl bg-[#181c22] border border-white/[0.08] overflow-hidden flex flex-col hover:border-[#b4c6ff]/40 transition-all duration-300 hover:-translate-y-0.5"
             >
-              <div className="flex items-start gap-4">
-                {certImg ? (
-                  <button
-                    type="button"
-                    onClick={() => setSelected(item)}
-                    className="w-20 h-16 rounded-lg overflow-hidden border border-white/10 bg-[#121518] shrink-0"
-                    aria-label={`View certificate for ${item.title}`}
-                  >
+              <button
+                type="button"
+                onClick={() => setSelected(item)}
+                className="block w-full p-2.5 pb-0 text-left focus-visible:outline-none"
+                aria-label={`View certificate for ${item.title}`}
+              >
+                <div className="aspect-[16/10] w-full rounded-xl overflow-hidden bg-[#121518] border border-white/[0.06] flex items-center justify-center">
+                  {certImg ? (
                     <img
                       src={certImg}
                       alt={item.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
-                  </button>
-                ) : (
-                  <div className="w-11 h-11 rounded-xl border border-white/10 bg-[#121518] flex items-center justify-center text-[#b4c6ff] shrink-0">
-                    <Award size={20} />
-                  </div>
-                )}
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-1.5 text-zinc-600">
+                      <Award size={32} className="text-[#b4c6ff]/50" />
+                      <span className="font-mono text-[10px] uppercase tracking-widest">
+                        {item.category || "Achievement"}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </button>
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-                    <span>{item.category || "Certification"}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{item.date}</span>
-                  </div>
-
-                  <h3 className="font-display text-lg font-bold text-zinc-50">
+              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                <div className="space-y-1.5">
+                  <h3
+                    onClick={() => setSelected(item)}
+                    className="font-display text-lg font-bold text-zinc-50 leading-snug cursor-pointer group-hover:text-[#b4c6ff] transition-colors"
+                  >
                     {item.title}
                   </h3>
 
-                  <p className="text-xs font-medium text-[#b4c6ff]">
+                  <p className="text-xs font-medium text-zinc-400">
                     {item.issuer}
                   </p>
+
+                  <p className="text-sm text-zinc-400/90 leading-relaxed pt-1 line-clamp-3">
+                    {item.description}
+                  </p>
                 </div>
-              </div>
 
-              <p className="text-sm text-zinc-400 leading-relaxed line-clamp-3">
-                {item.description}
-              </p>
+                <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-zinc-500 tabular-nums">
+                    {item.date}
+                  </span>
 
-              <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setSelected(item)}
-                  className="font-semibold text-zinc-200 hover:text-[#b4c6ff] transition-colors"
-                >
-                  View details
-                </button>
-
-                <div className="flex items-center gap-3">
-                  {item.credentialId && (
-                    <span className="font-mono text-zinc-500">
-                      ID: {item.credentialId}
-                    </span>
-                  )}
-                  {item.credentialUrl && (
+                  {item.credentialUrl ? (
                     <a
                       href={item.credentialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#b4c6ff] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#b4c6ff] hover:text-[#d5e0ff] transition-colors"
                     >
                       <span>Verify</span>
-                      <ArrowUpRight size={13} />
+                      <ExternalLink size={12} />
                     </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSelected(item)}
+                      className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400 hover:text-[#b4c6ff] transition-colors"
+                    >
+                      Details
+                    </button>
                   )}
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
@@ -132,7 +131,7 @@ export default function AchievementsSection({
       {/* Certificate Detail Modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           onClick={() => setSelected(null)}
         >
           <div
@@ -152,14 +151,14 @@ export default function AchievementsSection({
 
             <div className="space-y-1.5 pr-10">
               <div className="font-mono text-xs uppercase tracking-wider text-[#b4c6ff]">
-                {selected.category || "Certification"} · {selected.date}
+                {selected.category || "Achievement"} · {selected.date}
               </div>
               <h3 className="display-title text-2xl font-bold text-zinc-50">
                 {selected.title}
               </h3>
               <p className="text-sm font-medium text-zinc-400">
                 Issued by {selected.issuer}
-                {selected.credentialId ? ` · Credential ID: ${selected.credentialId}` : ""}
+                {selected.credentialId ? ` · ID: ${selected.credentialId}` : ""}
               </p>
             </div>
 
@@ -168,7 +167,7 @@ export default function AchievementsSection({
                 <img
                   src={resolveMediaUrl(selected.certificateImage)}
                   alt={selected.title}
-                  className="w-full max-h-[420px] object-contain mx-auto"
+                  className="w-full max-h-[440px] object-contain mx-auto"
                 />
               </div>
             )}
@@ -186,7 +185,7 @@ export default function AchievementsSection({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#b4c6ff] hover:bg-[#c8d6ff] text-[#10141c] transition-colors"
                 >
                   <span>Verify Official Credential</span>
-                  <ArrowUpRight size={15} />
+                  <ExternalLink size={14} />
                 </a>
               </div>
             )}

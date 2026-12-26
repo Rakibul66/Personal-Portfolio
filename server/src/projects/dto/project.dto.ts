@@ -27,6 +27,23 @@ export class CreateProjectDto {
 
   @IsString()
   @IsOptional()
+  projectType?: string;
+
+  @IsString()
+  @IsOptional()
+  scope?: string;
+
+  @IsString()
+  @IsOptional()
+  problemSolved?: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  features?: string[];
+
+  @IsString()
+  @IsOptional()
   imageUrl?: string;
 
   @IsArray()
@@ -84,6 +101,23 @@ export class UpdateProjectDto {
   @IsString()
   @IsOptional()
   category?: string;
+
+  @IsString()
+  @IsOptional()
+  projectType?: string;
+
+  @IsString()
+  @IsOptional()
+  scope?: string;
+
+  @IsString()
+  @IsOptional()
+  problemSolved?: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  features?: string[];
 
   @IsString()
   @IsOptional()

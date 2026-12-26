@@ -24,13 +24,14 @@ model ProfileConfig {
   bio         String   @default("")
   avatarUrl   String?
   resumeUrl   String?
-  githubUrl   String?  @default("https://github.com/Rakibul-Hasan-Roxy")
-  linkedinUrl String?  @default("https://linkedin.com/in/rakibul-hasan-roxy")
-  facebookUrl String?
-  twitterUrl  String?
-  email       String?  @default("contact@rakibulhr.dev")
-  phone       String?
-  whatsapp    String?
+  githubUrl     String?  @default("https://github.com/Rakibul-Hasan-Roxy")
+  linkedinUrl   String?  @default("https://linkedin.com/in/rakibul-hasan-roxy")
+  codecanyonUrl String?
+  facebookUrl   String?
+  twitterUrl    String?
+  email         String?  @default("contact@rakibulhr.dev")
+  phone         String?
+  whatsapp      String?
   introVideoUrl String?
   location    String?  @default("Dhaka, Bangladesh")
   hobbies     String[] @default([])
@@ -43,9 +44,13 @@ model Project {
   title        String
   subtitle     String?
   description  String
-  technologies String[]
-  category     String   @default("Mobile Application")
-  imageUrl     String?
+  technologies  String[]
+  category      String   @default("Mobile Application")
+  projectType   String?  @default("App")
+  scope         String?  @default("Client")
+  problemSolved String?
+  features      String[] @default([])
+  imageUrl      String?
   githubUrl    String?
   liveUrl      String?
   playStoreUrl String?

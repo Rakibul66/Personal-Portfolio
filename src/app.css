@@ -65,3 +65,60 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Contact Orbital Wheel Animations */
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-counter-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.contact-orbit-wheel {
+  --orbit-radius: 122px;
+}
+
+@media (min-width: 640px) {
+  .contact-orbit-wheel {
+    --orbit-radius: 176px;
+  }
+}
+
+@media (min-width: 768px) {
+  .contact-orbit-wheel {
+    --orbit-radius: 196px;
+  }
+}
+
+.contact-orbit-ring {
+  animation: orbit-spin 34s linear infinite;
+}
+
+.contact-orbit-ring-reverse {
+  animation: orbit-counter-spin 52s linear infinite;
+}
+
+.contact-orbit-node-upright {
+  animation: orbit-counter-spin 34s linear infinite;
+}
+
+.contact-orbit-wheel.is-paused .contact-orbit-ring,
+.contact-orbit-wheel.is-paused .contact-orbit-node-upright,
+.contact-orbit-wheel.is-paused .contact-orbit-ring-reverse {
+  animation-play-state: paused;
+}
+
+.contact-avatar-ring {
+  animation: orbit-spin 14s linear infinite;
+}

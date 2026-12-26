@@ -10,9 +10,10 @@ import {
 type CleanFooterProps = {
   profile?: ProfileData | null;
   siteConfig?: SiteConfigData | null;
+  hideCtaBanner?: boolean;
 };
 
-export default function CleanFooter({ profile, siteConfig }: CleanFooterProps) {
+export default function CleanFooter({ profile, siteConfig, hideCtaBanner = false }: CleanFooterProps) {
   const currentYear = new Date().getFullYear();
   const [liveConfig, setLiveConfig] = useState<SiteConfigData>(
     () => siteConfig || apiService.getInitialSiteConfig()
@@ -39,8 +40,9 @@ export default function CleanFooter({ profile, siteConfig }: CleanFooterProps) {
   const ctaSubtitle = liveConfig?.ctaSubtitle || "Happy to talk lead and staff roles.";
 
   return (
-    <footer className="mt-20">
+    <footer className={hideCtaBanner ? "mt-6" : "mt-20"}>
       {/* CTA Banner Card */}
+      {!hideCtaBanner && (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-14">
         <div className="rounded-2xl bg-[#181c22] border border-white/[0.08] px-6 sm:px-10 py-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
@@ -68,7 +70,7 @@ export default function CleanFooter({ profile, siteConfig }: CleanFooterProps) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-sm font-medium border border-white/15 hover:border-white/30 text-zinc-100 hover:bg-white/[0.04] transition-colors whitespace-nowrap"
               >
-                View resume
+                View CV
               </a>
             ) : (
               <button
@@ -76,12 +78,13 @@ export default function CleanFooter({ profile, siteConfig }: CleanFooterProps) {
                 onClick={() => window.print()}
                 className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-sm font-medium border border-white/15 hover:border-white/30 text-zinc-100 hover:bg-white/[0.04] transition-colors whitespace-nowrap"
               >
-                View resume
+                View CV
               </button>
             )}
           </div>
         </div>
       </div>
+      )}
 
       {/* Minimal Bottom Footer Row */}
       <div className="border-t border-white/[0.08] bg-[#121518]">
@@ -92,16 +95,13 @@ export default function CleanFooter({ profile, siteConfig }: CleanFooterProps) {
 
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-5 sm:gap-6">
             <Link to="/projects" className="hover:text-zinc-200 transition-colors">
-              Work
+              Projects
             </Link>
             <Link to="/ventures" className="hover:text-zinc-200 transition-colors">
               Ventures
             </Link>
-            <Link to="/blog" className="hover:text-zinc-200 transition-colors">
-              Writing
-            </Link>
             <Link to="/resume" className="hover:text-zinc-200 transition-colors">
-              Resume
+              Career
             </Link>
             <Link to="/achievements" className="hover:text-zinc-200 transition-colors">
               Achievements
