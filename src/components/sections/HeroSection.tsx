@@ -32,16 +32,6 @@ export default function HeroSection({
     .join("")
     .toUpperCase();
 
-  const metrics =
-    siteConfig?.heroMetrics && siteConfig.heroMetrics.length > 0
-      ? siteConfig.heroMetrics
-      : [
-          { value: "5+ Years", caption: "production mobile engineering" },
-          { value: "142+", caption: "global client deliveries" },
-          { value: "5k+", caption: "daily active radio listeners" },
-          { value: "30+", caption: "countries reached" },
-        ];
-
   const availability = siteConfig?.availabilityText || "Open to opportunities";
   const roleSuffix = siteConfig?.roleCompany ? ` · ${siteConfig.roleCompany}` : "";
 
@@ -200,23 +190,6 @@ export default function HeroSection({
             </button>
           )}
         </div>
-      </div>
-
-      {/* 4 Rounded Metric Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-        {metrics.map((stat, idx) => (
-          <div
-            key={`${stat.value}-${idx}`}
-            className="rounded-2xl bg-[#181c22] border border-white/[0.07] p-5 sm:p-6"
-          >
-            <div className="display-title text-3xl sm:text-[34px] font-bold text-zinc-50 tabular-nums leading-none">
-              {stat.value}
-            </div>
-            <div className="mt-2.5 text-xs sm:text-sm text-zinc-400">
-              {stat.caption}
-            </div>
-          </div>
-        ))}
       </div>
     </section>
   );

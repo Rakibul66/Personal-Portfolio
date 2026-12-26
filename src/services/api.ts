@@ -313,7 +313,7 @@ export const apiService = {
 
   getInitialAchievements(): AchievementData[] {
     const cached = getCached<AchievementData[]>('achievements');
-    return cached && cached.length > 0 ? cached : initialAchievements;
+    return cached !== null ? cached : initialAchievements;
   },
 
   getInitialVisitCount(): number {
@@ -614,13 +614,13 @@ export const apiService = {
 
   async getAchievements(): Promise<AchievementData[]> {
     const cached = getCached<AchievementData[]>('achievements');
-    const fallback = cached && cached.length > 0 ? cached : initialAchievements;
+    const fallback = cached !== null ? cached : initialAchievements;
     if (!hasRemoteApi) return fallback;
     try {
       const res = await fetchWithTimeout(`${API_BASE_URL}/achievements`, {}, 5000);
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setCache('achievements', data);
           return data;
         }

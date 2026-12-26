@@ -43,7 +43,7 @@ export const portfolioConfig = {
   name: "RAKIBUL.H",
   fullName: "MD. Rakibul Hasan",
   title: "Flutter & Native Android Expert",
-  description: "CEO at Bponi. Engineering scalable mobile ecosystems and premium digital products.",
+  description: "Engineering scalable mobile ecosystems and premium digital products.",
 };
 
 // --- Statistics ---
@@ -188,7 +188,7 @@ export const projectHighlights: ProjectHighlight[] = [
 export const officeExperience: Experience[] = [
   {
     company: "Bponi",
-    role: "CEO of Bponi",
+    role: "Lead Mobile Engineer",
     duration: "Jan 2025 - Present",
     meta: "Full-time",
     location: "Dhaka, Bangladesh · On-site",

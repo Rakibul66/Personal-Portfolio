@@ -79,7 +79,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   const [token, setToken] = useState<string | null>(localStorage.getItem("admin_token"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [activeTab, setActiveTab] = useState<Tab>("dashboard");
+  const [activeTab, setActiveTab] = useState<Tab>("projects");
   const [toast, setToast] = useState<string | null>(null);
   const [errorToast, setErrorToast] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -89,6 +89,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
     onConfirm: () => Promise<void> | void;
   } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   // Sub-view mode for clean list -> full create/edit screen flow
   const [viewMode, setViewMode] = useState<"list" | "create" | "edit">("list");
@@ -185,11 +186,36 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
     try {
       const res = await apiService.uploadImage(token, file);
       setProjectForm((prev) => ({ ...prev, imageUrl: res.url }));
-      showToast("Project cover image uploaded from device!");
+      showToast("Cover image uploaded!");
     } catch (err: any) {
       showError("Upload failed: " + err.message);
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const [uploadingScreenshots, setUploadingScreenshots] = useState(false);
+
+  const handleScreenshotsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length || !token) return;
+    setUploadingScreenshots(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const res = await apiService.uploadImage(token, file);
+        if (res.url) uploadedUrls.push(res.url);
+      }
+      setProjectForm((prev) => ({
+        ...prev,
+        images: [...(prev.images || []), ...uploadedUrls],
+      }));
+      showToast(`${uploadedUrls.length} screenshot${uploadedUrls.length > 1 ? "s" : ""} uploaded!`);
+    } catch (err: any) {
+      showError("Screenshot upload failed: " + err.message);
+    } finally {
+      setUploadingScreenshots(false);
+      e.target.value = "";
     }
   };
 
@@ -428,6 +454,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       console.error(e);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -456,6 +483,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError(err.message || "Invalid credentials");
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -516,6 +544,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -567,6 +596,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       problemSolved: p.problemSolved || "",
       features: p.features || [],
       imageUrl: p.imageUrl || "",
+      images: p.images || [],
       githubUrl: p.githubUrl || "",
       liveUrl: p.liveUrl || "",
       playStoreUrl: p.playStoreUrl || "",
@@ -596,6 +626,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -661,6 +692,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -723,6 +755,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -750,6 +783,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -763,6 +797,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -813,6 +848,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -885,6 +921,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -935,6 +972,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -1001,6 +1039,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -1048,6 +1087,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
       showError("Error: " + err.message);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -1138,12 +1178,12 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#121518] flex text-zinc-100 font-sans antialiased selection:bg-[#b4c6ff]/30">
-      {/* Sidebar Navigation */}
-      <aside className="w-64 bg-[#181c22] border-r border-white/[0.08] flex flex-col justify-between shrink-0 z-20">
-        <div>
+    <div className="h-screen overflow-hidden bg-[#121518] flex text-zinc-100 font-sans antialiased selection:bg-[#b4c6ff]/30">
+      {/* Sidebar Navigation (Fixed height, menu scrolls internally only if needed) */}
+      <aside className="h-screen w-64 bg-[#181c22] border-r border-white/[0.08] flex flex-col justify-between shrink-0 z-20 overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Brand Header */}
-          <div className="h-20 flex items-center justify-between px-6 border-b border-white/[0.08]">
+          <div className="h-20 shrink-0 flex items-center justify-between px-6 border-b border-white/[0.08]">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#b4c6ff] flex items-center justify-center text-[#10141c] font-black text-lg">
                 R
@@ -1157,23 +1197,16 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
           </div>
 
           {/* Navigation Links */}
-          <div className="p-4 space-y-1">
+          <div className="flex-1 overflow-y-auto p-4 space-y-1">
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500 px-3.5 mb-2 block">
               Menu
             </span>
             {[
-              { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-              { id: "site", label: "Hero, Stats & Footer CTA", icon: Sliders },
-              { id: "companies", label: `Career Arc (${experiences.length})`, icon: Briefcase },
-              { id: "education", label: `Education (${educationList.length})`, icon: GraduationCap },
-              { id: "skills", label: `Skills Matrix (${skillGroups.length})`, icon: Cpu },
-              { id: "projects", label: `Work / Projects (${projects.length})`, icon: FolderGit2 },
-              { id: "ventures", label: `In-House Ventures (${ventures.length})`, icon: Flame },
-              { id: "achievements", label: `Achievements (${achievements.length})`, icon: Award },
-              { id: "references", label: `Client Reviews (${references.length})`, icon: Users },
-              { id: "hobbies", label: `Hobbies (${profile.hobbies?.length || 0})`, icon: Heart },
+              { id: "companies", label: "Career Arc", icon: Briefcase },
+              { id: "education", label: "Education", icon: GraduationCap },
+              { id: "projects", label: "Projects", icon: FolderGit2 },
+              { id: "achievements", label: "Achievements", icon: Award },
               { id: "links", label: "Profile & Links", icon: Globe },
-              { id: "messages", label: `Inquiries (${messages.length})`, icon: Mail },
             ].map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -1212,10 +1245,10 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
         </div>
       </aside>
 
-      {/* Main Panel Content Area */}
-      <div className="flex-1 flex flex-col overflow-y-auto">
+      {/* Main Panel Content Area (Top bar fixed, only content scrolls) */}
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top Header Navbar */}
-        <header className="h-20 bg-[#181c22]/90 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between px-8 sticky top-0 z-10">
+        <header className="h-20 shrink-0 bg-[#181c22]/95 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between px-8 z-10">
           <div className="flex items-center gap-3">
             {viewMode !== "list" && activeTab !== "dashboard" && activeTab !== "links" && activeTab !== "hobbies" && activeTab !== "site" && activeTab !== "skills" && (
               <button
@@ -1226,9 +1259,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
               </button>
             )}
             <h1 className="text-xl font-bold text-zinc-50 capitalize tracking-tight">
-              {activeTab === "dashboard"
-                ? "Overview & Metrics"
-                : viewMode === "create"
+              {viewMode === "create"
                 ? `Create New ${activeTab.slice(0, -1)}`
                 : viewMode === "edit"
                 ? `Edit ${activeTab.slice(0, -1)}`
@@ -1261,448 +1292,27 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
           </div>
         </header>
 
-        {/* Content Body Container */}
-        <main className="p-8 space-y-8 flex-1 max-w-7xl mx-auto w-full">
-          {/* TAB 1: DASHBOARD METRICS */}
-          {activeTab === "dashboard" && (
-            <div className="space-y-8">
-              {/* Stat Cards */}
+        {/* Scrollable Content Body Container */}
+        <main className="flex-1 overflow-y-auto">
+          <div className="p-8 space-y-8 max-w-7xl mx-auto w-full">
+          {/* Shimmer / Circular Loader while initial data loads */}
+          {initialLoading ? (
+            <div className="space-y-6 animate-pulse">
+              <div className="flex items-center gap-3 text-sm text-zinc-400">
+                <Loader2 size={18} className="animate-spin text-[#b4c6ff]" />
+                <span className="font-mono text-xs uppercase tracking-wider">Loading data...</span>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {[
-                  { title: "Portfolio Projects", value: projects.length, icon: FolderGit2, color: "text-cyan-400", bg: "bg-cyan-500/10 border-cyan-500/20" },
-                  { title: "Achievements", value: achievements.length, icon: Award, color: "text-emerald-400", bg: "bg-emerald-500/10 border-emerald-500/20" },
-                  { title: "Client Inquiries", value: messages.length, icon: Mail, color: "text-amber-400", bg: "bg-amber-500/10 border-amber-500/20" },
-                  { title: "Companies & Roles", value: experiences.length, icon: Briefcase, color: "text-purple-400", bg: "bg-purple-500/10 border-purple-500/20" },
-                ].map((stat, i) => {
-                  const Icon = stat.icon;
-                  return (
-                    <div
-                      key={i}
-                      className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-slate-700 transition-all"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider">{stat.title}</span>
-                        <div className={`p-2.5 rounded-xl border ${stat.bg} ${stat.color}`}>
-                          <Icon size={18} />
-                        </div>
-                      </div>
-                      <div className="mt-5">
-                        <span className="text-3xl font-black text-white">{stat.value}</span>
-                        <span className="block text-xs font-medium text-slate-500 mt-1">Synced &amp; Live</span>
-                      </div>
-                    </div>
-                  );
-                })}
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="h-32 rounded-2xl bg-[#181c22] border border-white/[0.06]" />
+                ))}
               </div>
-
-              {/* Inquiries & Quick Actions */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-[#0f172a] border border-slate-800/80 rounded-2xl p-6 shadow-xl">
-                  <div className="flex items-center justify-between mb-5">
-                    <h3 className="font-extrabold text-white text-base">Latest Contact Submissions</h3>
-                    <button
-                      onClick={() => switchTab("messages")}
-                      className="text-xs font-bold text-cyan-400 hover:underline"
-                    >
-                      View All ({messages.length})
-                    </button>
-                  </div>
-                  {messages.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-10 text-center">No messages received yet.</p>
-                  ) : (
-                    <div className="divide-y divide-slate-800/60">
-                      {messages.slice(0, 4).map((msg) => (
-                        <div key={msg.id} className="py-3.5 flex justify-between items-start">
-                          <div>
-                            <p className="text-xs font-bold text-white">{msg.name}</p>
-                            <p className="text-xs text-cyan-400 font-mono mt-0.5">{msg.email}</p>
-                            <p className="text-xs text-slate-300 mt-1.5 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
-                              {msg.message}
-                            </p>
-                          </div>
-                          <span className="text-[10px] text-slate-500 font-mono">
-                            {new Date(msg.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
-                  <div>
-                    <h3 className="font-extrabold text-white text-base mb-4">Quick Shortcuts</h3>
-                    <div className="space-y-2.5">
-                      <button
-                        onClick={() => { switchTab("projects"); openNewProjectForm(); }}
-                        className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-cyan-500/40 text-xs font-bold text-white transition-all"
-                      >
-                        <span className="flex items-center gap-2"><Plus size={15} className="text-cyan-400" /> New Project</span>
-                        <ArrowUpRight size={14} className="text-slate-500" />
-                      </button>
-                      <button
-                        onClick={() => { switchTab("achievements"); openNewAchievementForm(); }}
-                        className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-xs font-bold text-white transition-all"
-                      >
-                        <span className="flex items-center gap-2"><Plus size={15} className="text-emerald-400" /> New Achievement</span>
-                        <ArrowUpRight size={14} className="text-slate-500" />
-                      </button>
-                      <button
-                        onClick={() => { switchTab("companies"); openNewCompanyForm(); }}
-                        className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-purple-500/40 text-xs font-bold text-white transition-all"
-                      >
-                        <span className="flex items-center gap-2"><Plus size={15} className="text-purple-400" /> New Experience</span>
-                        <ArrowUpRight size={14} className="text-slate-500" />
-                      </button>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => switchTab("links")}
-                    className="mt-6 w-full py-2.5 bg-cyan-400 text-slate-950 text-xs font-extrabold rounded-xl hover:bg-cyan-300 transition-colors shadow-lg shadow-cyan-400/20"
-                  >
-                    Edit Bio & Profile Links
-                  </button>
-                </div>
-              </div>
+              <div className="h-64 rounded-2xl bg-[#181c22] border border-white/[0.06]" />
             </div>
-          )}
-
-          {/* TAB 2: IN-HOUSE VENTURES */}
-          {activeTab === "ventures" && (
-            <div className="space-y-6">
-              {viewMode === "list" ? (
-                <>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#0f172a] border border-slate-800/80 p-5 rounded-2xl shadow-xl">
-                    <div>
-                      <h3 className="text-lg font-black text-white tracking-tight flex items-center gap-2">
-                        <Flame className="text-amber-400" size={20} />
-                        In-House Ventures & Income Sites
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Manage your own internal SaaS products, income sites, and commercial ventures
-                      </p>
-                    </div>
-                    <button
-                      onClick={openNewVentureForm}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-amber-400/20"
-                    >
-                      <Plus size={16} /> Add New Venture
-                    </button>
-                  </div>
-
-                  {/* List / Table of Ventures */}
-                  <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-[#131d33] border-b border-slate-800 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                          <th className="py-4 px-6">Venture</th>
-                          <th className="py-4 px-6">Category</th>
-                          <th className="py-4 px-6">Status / Revenue</th>
-                          <th className="py-4 px-6">Link</th>
-                          <th className="py-4 px-6 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-800/60 text-xs">
-                        {ventures.length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="py-12 text-center text-slate-500">
-                              No ventures found. Click "Add New Venture" above to create one.
-                            </td>
-                          </tr>
-                        ) : (
-                          ventures.map((v) => (
-                            <tr key={v.id} className="hover:bg-slate-800/30 transition-colors">
-                              <td className="py-4 px-6">
-                                <div className="flex items-center gap-3">
-                                  {v.imageUrl ? (
-                                    <img
-                                      src={v.imageUrl}
-                                      alt={v.title}
-                                      className="w-10 h-10 rounded-lg object-cover border border-slate-700 bg-slate-900 shrink-0"
-                                    />
-                                  ) : (
-                                    <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-                                      <Flame size={18} />
-                                    </div>
-                                  )}
-                                  <div>
-                                    <span className="font-extrabold text-white text-sm block">{v.title}</span>
-                                    <span className="text-slate-400 text-xs block line-clamp-1">{v.tagline || v.description}</span>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="py-4 px-6">
-                                <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[11px] font-semibold">
-                                  {v.category}
-                                </span>
-                              </td>
-                              <td className="py-4 px-6">
-                                <div className="flex items-center gap-2">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase ${
-                                    v.status === "ACTIVE" 
-                                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
-                                      : "bg-slate-800 text-slate-400 border border-slate-700"
-                                  }`}>
-                                    {v.status}
-                                  </span>
-                                  {v.revenue && (
-                                    <span className="text-slate-300 font-mono font-bold text-xs">
-                                      {v.revenue}
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-4 px-6">
-                                {v.linkUrl ? (
-                                  <a
-                                    href={v.linkUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-cyan-400 hover:underline flex items-center gap-1 font-mono text-xs"
-                                  >
-                                    {v.linkText || "Visit"} <ExternalLink size={12} />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-600 font-mono text-xs">—</span>
-                                )}
-                              </td>
-                              <td className="py-4 px-6 text-right">
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    onClick={() => openEditVentureForm(v)}
-                                    className="p-2 text-slate-400 hover:text-amber-300 hover:bg-slate-800 rounded-lg transition-colors"
-                                    title="Edit Venture"
-                                  >
-                                    <Edit2 size={16} />
-                                  </button>
-                                  <button
-                                    onClick={() => v.id && handleDeleteVenture(v.id)}
-                                    className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg transition-colors"
-                                    title="Delete Venture"
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              ) : (
-                /* CREATE / EDIT VENTURE FULL VIEW */
-                <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-2xl space-y-6 animate-fade-in">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-5">
-                    <div>
-                      <h3 className="text-xl font-black text-white flex items-center gap-2">
-                        <Flame className="text-amber-400" size={22} />
-                        {editingVentureId ? "Edit Venture Details" : "Create New In-House Venture"}
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Add title, tagline, revenue metrics, external URLs, and upload cover artwork
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("list")}
-                      className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800"
-                    >
-                      <X size={20} />
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleSaveVenture} className="space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          Venture / Site Title *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={ventureForm.title}
-                          onChange={(e) => setVentureForm({ ...ventureForm, title: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                          placeholder="e.g. FlutterFlow SaaS Kit, DevIncomeHub"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          Tagline / Subtitle
-                        </label>
-                        <input
-                          type="text"
-                          value={ventureForm.tagline || ""}
-                          onChange={(e) => setVentureForm({ ...ventureForm, tagline: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                          placeholder="e.g. High-conversion mobile boilerplate for indie hackers"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          Category
-                        </label>
-                        <input
-                          type="text"
-                          value={ventureForm.category || "In-House Venture"}
-                          onChange={(e) => setVentureForm({ ...ventureForm, category: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                          placeholder="e.g. Micro-SaaS, Digital Product, Content Hub"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          Status
-                        </label>
-                        <select
-                          value={ventureForm.status || "ACTIVE"}
-                          onChange={(e) => setVentureForm({ ...ventureForm, status: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                        >
-                          <option value="ACTIVE">ACTIVE</option>
-                          <option value="GROWING">GROWING</option>
-                          <option value="BETA">BETA</option>
-                          <option value="ACQUIRED">ACQUIRED</option>
-                          <option value="INACTIVE">INACTIVE</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          Monthly Revenue / Metric
-                        </label>
-                        <input
-                          type="text"
-                          value={ventureForm.revenue || ""}
-                          onChange={(e) => setVentureForm({ ...ventureForm, revenue: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                          placeholder="e.g. $2.4k/mo, 10k Active Users"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Image Upload from Device or URL */}
-                    <div className="p-4 rounded-xl bg-[#090d16] border border-slate-800 space-y-3">
-                      <label className="block text-xs font-mono font-bold text-slate-300 uppercase">
-                        Venture Cover / Logo (Device Upload or URL)
-                      </label>
-                      <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors border border-slate-700 shrink-0">
-                          {uploadingVentureImage ? (
-                            <>
-                              <Loader2 size={16} className="animate-spin text-amber-400" />
-                              Uploading...
-                            </>
-                          ) : (
-                            <>
-                              <Upload size={16} className="text-amber-400" />
-                              Upload From Device
-                            </>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            disabled={uploadingVentureImage}
-                            onChange={handleVentureFileUpload}
-                            className="hidden"
-                          />
-                        </label>
-                        <span className="text-xs text-slate-500 font-mono">OR paste URL:</span>
-                        <input
-                          type="url"
-                          value={ventureForm.imageUrl || ""}
-                          onChange={(e) => setVentureForm({ ...ventureForm, imageUrl: e.target.value })}
-                          placeholder="https://images.unsplash.com/..."
-                          className="flex-1 w-full bg-[#0f172a] border border-slate-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
-                        />
-                      </div>
-                      {ventureForm.imageUrl && (
-                        <div className="pt-2 flex items-center gap-3">
-                          <img
-                            src={ventureForm.imageUrl}
-                            alt="Preview"
-                            className="h-16 w-28 object-cover rounded-lg border border-slate-700"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setVentureForm({ ...ventureForm, imageUrl: "" })}
-                            className="text-xs text-rose-400 hover:underline"
-                          >
-                            Remove image
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          External Link URL
-                        </label>
-                        <input
-                          type="url"
-                          value={ventureForm.linkUrl || ""}
-                          onChange={(e) => setVentureForm({ ...ventureForm, linkUrl: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                          placeholder="https://myventure.com"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          Link Button Text
-                        </label>
-                        <input
-                          type="text"
-                          value={ventureForm.linkText || "Visit Venture"}
-                          onChange={(e) => setVentureForm({ ...ventureForm, linkText: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                          placeholder="e.g. Visit Website, Try Demo"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                        Description / Overview *
-                      </label>
-                      <textarea
-                        required
-                        rows={4}
-                        value={ventureForm.description}
-                        onChange={(e) => setVentureForm({ ...ventureForm, description: e.target.value })}
-                        className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-                        placeholder="Write a clear overview of the venture, market traction, technical stack, or purpose..."
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-3 pt-4 border-t border-slate-800">
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="px-7 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-amber-400/20"
-                      >
-                        {editingVentureId ? "Save Changes" : "Save"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("list")}
-                        className="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
-            </div>
-          )}
+          ) : null}
 
           {/* TAB 3: PROJECTS */}
-          {activeTab === "projects" && (
+          {!initialLoading && activeTab === "projects" && (
             <div className="space-y-6">
               {viewMode === "list" ? (
                 <>
@@ -1727,14 +1337,13 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                         <tr className="bg-[#131d33] border-b border-slate-800 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
                           <th className="py-4 px-6">Project Title</th>
                           <th className="py-4 px-6">Category</th>
-                          <th className="py-4 px-6">Technologies</th>
                           <th className="py-4 px-6 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60 text-xs">
                         {projects.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="py-12 text-center text-slate-500">
+                            <td colSpan={3} className="py-12 text-center text-slate-500">
                               No projects found. Click "Add New Project" above to create one.
                             </td>
                           </tr>
@@ -1743,24 +1352,11 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                             <tr key={p.id} className="hover:bg-slate-800/30 transition-colors">
                               <td className="py-4 px-6">
                                 <span className="font-extrabold text-white text-sm block">{p.title}</span>
-                                <span className="text-slate-400 text-xs block line-clamp-1 mt-0.5">{p.description}</span>
                               </td>
                               <td className="py-4 px-6">
                                 <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-cyan-300 font-mono text-[11px] font-semibold">
                                   {p.category}
                                 </span>
-                              </td>
-                              <td className="py-4 px-6">
-                                <div className="flex flex-wrap gap-1 max-w-sm">
-                                  {p.technologies.map((t, idx) => (
-                                    <span
-                                      key={idx}
-                                      className="px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/60 text-slate-300 text-[10px] font-mono font-medium"
-                                    >
-                                      {t}
-                                    </span>
-                                  ))}
-                                </div>
                               </td>
                               <td className="py-4 px-6 text-right">
                                 <div className="flex items-center justify-end gap-2">
@@ -1893,49 +1489,14 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          What Problem Does It Solve?
-                        </label>
-                        <textarea
-                          rows={3}
-                          placeholder="Describe the core user or business problem this project solves..."
-                          value={projectForm.problemSolved || ""}
-                          onChange={(e) => setProjectForm({ ...projectForm, problemSolved: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                          Key Features (One per line)
-                        </label>
-                        <textarea
-                          rows={3}
-                          placeholder={"Real-time tracking\nPush notifications\nOffline sync"}
-                          value={(projectForm.features || []).join("\n")}
-                          onChange={(e) =>
-                            setProjectForm({
-                              ...projectForm,
-                              features: e.target.value
-                                .split("\n")
-                                .map((s) => s.trim())
-                                .filter(Boolean),
-                            })
-                          }
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                    </div>
-
                     <div>
                       <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                        Summary / Description *
+                        Description *
                       </label>
                       <textarea
                         required
-                        rows={3}
-                        placeholder="Short overview, architecture (Bloc/Riverpod), and impact..."
+                        rows={5}
+                        placeholder="Describe the project, problem solved, key features, and architecture..."
                         value={projectForm.description}
                         onChange={(e) => setProjectForm({ ...projectForm, description: e.target.value })}
                         className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
@@ -1950,72 +1511,125 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
                       />
                     </div>
 
-                    {/* Media Upload from Device or Paste URL */}
-                    <div className="p-5 rounded-2xl bg-[#090d16] border border-slate-800 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <label className="block text-xs font-mono font-bold text-slate-300 uppercase">
-                            Project Cover Image
-                          </label>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Upload screenshot directly from your Mac / device, or paste a URL
-                          </p>
+                    {/* Media Uploads: 1 Cover Image + Multiple Screenshots */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {/* 1 Cover Image */}
+                      <div className="p-5 rounded-2xl bg-[#090d16] border border-slate-800 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <label className="block text-xs font-mono font-bold text-slate-300 uppercase">
+                              Cover Image (1)
+                            </label>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Main card thumbnail
+                            </p>
+                          </div>
+                          {projectForm.imageUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setProjectForm({ ...projectForm, imageUrl: "" })}
+                              className="text-[10px] font-mono font-bold text-rose-400 hover:underline"
+                            >
+                              Remove
+                            </button>
+                          )}
                         </div>
-                        {projectForm.imageUrl && (
-                          <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <CheckCircle2 size={12} /> Image Attached
-                          </span>
-                        )}
-                      </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Option A: Direct Device File Upload */}
-                        <div className="border border-dashed border-slate-700 hover:border-cyan-400/60 rounded-xl p-4 flex flex-col items-center justify-center text-center bg-[#0d1322]/50 transition-colors">
-                          <input
-                            type="file"
-                            id="project-file-upload"
-                            accept="image/*"
-                            onChange={handleFileUpload}
-                            className="hidden"
-                          />
+                        {projectForm.imageUrl ? (
+                          <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-700 bg-[#0d1322]">
+                            <img
+                              src={projectForm.imageUrl}
+                              alt="Cover preview"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
                           <label
-                            htmlFor="project-file-upload"
-                            className="cursor-pointer flex flex-col items-center gap-2"
+                            htmlFor="project-cover-upload"
+                            className="cursor-pointer border border-dashed border-slate-700 hover:border-cyan-400/60 rounded-xl p-6 flex flex-col items-center justify-center text-center bg-[#0d1322]/50 transition-colors gap-2"
                           >
                             <div className="p-3 rounded-full bg-cyan-950/40 text-cyan-400 border border-cyan-800/60">
                               {uploadingImage ? <Loader2 size={20} className="animate-spin" /> : <Upload size={20} />}
                             </div>
                             <span className="text-xs font-bold text-white">
-                              {uploadingImage ? "Uploading from Mac..." : "Upload from Device"}
+                              {uploadingImage ? "Uploading..." : "Upload Cover Image"}
                             </span>
-                            <span className="text-[10px] text-slate-500">
-                              Supports PNG, JPG, WEBP, SVG up to 10MB
-                            </span>
+                            <span className="text-[10px] text-slate-500">PNG, JPG, WEBP up to 10MB</span>
+                          </label>
+                        )}
+                        <input
+                          type="file"
+                          id="project-cover-upload"
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                          className="hidden"
+                        />
+                      </div>
+
+                      {/* Multiple Screenshots */}
+                      <div className="p-5 rounded-2xl bg-[#090d16] border border-slate-800 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <label className="block text-xs font-mono font-bold text-slate-300 uppercase">
+                              Screenshots (Multiple)
+                            </label>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Upload app or web screenshots
+                            </p>
+                          </div>
+                          <label
+                            htmlFor="project-screenshots-upload"
+                            className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold transition-colors"
+                          >
+                            {uploadingScreenshots ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                            <span>{uploadingScreenshots ? "Uploading..." : "Add"}</span>
                           </label>
                         </div>
 
-                        {/* Option B: Direct URL Input & Preview */}
-                        <div className="space-y-2">
-                          <label className="block text-[11px] font-mono text-slate-400 uppercase">
-                            Or Paste Image URL
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="https://images.unsplash.com/... or raw image URL"
-                            value={projectForm.imageUrl || ""}
-                            onChange={(e) => setProjectForm({ ...projectForm, imageUrl: e.target.value })}
-                            className="w-full bg-[#0d1322] border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
-                          />
-                          {projectForm.imageUrl && (
-                            <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-700 max-h-28">
-                              <img
-                                src={projectForm.imageUrl}
-                                alt="Preview"
-                                className="w-full h-full object-cover"
-                              />
+                        <input
+                          type="file"
+                          id="project-screenshots-upload"
+                          accept="image/*"
+                          multiple
+                          onChange={handleScreenshotsUpload}
+                          className="hidden"
+                        />
+
+                        {(projectForm.images || []).length > 0 ? (
+                          <div className="grid grid-cols-3 gap-2">
+                            {(projectForm.images || []).map((imgUrl, idx) => (
+                              <div key={idx} className="relative group aspect-video rounded-lg overflow-hidden border border-slate-700 bg-[#0d1322]">
+                                <img src={imgUrl} alt={`Screenshot ${idx + 1}`} className="w-full h-full object-cover" />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setProjectForm((prev) => ({
+                                      ...prev,
+                                      images: (prev.images || []).filter((_, i) => i !== idx),
+                                    }))
+                                  }
+                                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 text-white hover:bg-rose-600 flex items-center justify-center text-xs leading-none"
+                                  aria-label="Remove screenshot"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <label
+                            htmlFor="project-screenshots-upload"
+                            className="cursor-pointer border border-dashed border-slate-700 hover:border-cyan-400/60 rounded-xl p-6 flex flex-col items-center justify-center text-center bg-[#0d1322]/50 transition-colors gap-2"
+                          >
+                            <div className="p-3 rounded-full bg-cyan-950/40 text-cyan-400 border border-cyan-800/60">
+                              {uploadingScreenshots ? <Loader2 size={20} className="animate-spin" /> : <Upload size={20} />}
                             </div>
-                          )}
-                        </div>
+                            <span className="text-xs font-bold text-white">
+                              {uploadingScreenshots ? "Uploading..." : "Upload Screenshots"}
+                            </span>
+                            <span className="text-[10px] text-slate-500">Select one or more images</span>
+                          </label>
+                        )}
                       </div>
                     </div>
 
@@ -2627,341 +2241,6 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
             </div>
           )}
 
-          {/* TAB: CLIENT REVIEWS & REFERENCES */}
-          {activeTab === "references" && (
-            <div className="space-y-6">
-              {viewMode === "list" ? (
-                <>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#0f172a] border border-slate-800/80 p-5 rounded-2xl shadow-xl">
-                    <div>
-                      <h3 className="text-lg font-black text-white tracking-tight flex items-center gap-2">
-                        <Users className="text-cyan-400" size={20} />
-                        Client Reviews & Testimonials
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Manage client reviews, ratings, photos, and attached YouTube/device video testimonials
-                      </p>
-                    </div>
-                    <button
-                      onClick={openNewReferenceForm}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-cyan-400/20"
-                    >
-                      <Plus size={16} /> Add Client Review
-                    </button>
-                  </div>
-
-                  <div className="space-y-3">
-                    {references.length === 0 ? (
-                      <div className="bg-[#0f172a] border border-slate-800/80 p-12 text-center text-slate-500 rounded-2xl">
-                        No client reviews added yet. Click "Add Client Review" to create one.
-                      </div>
-                    ) : (
-                      references.map((r) => (
-                        <div key={r.id} className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
-                          <div className="flex items-start gap-4">
-                            {r.avatarUrl ? (
-                              <img src={r.avatarUrl} alt={r.name} className="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-900 shrink-0" />
-                            ) : (
-                              <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-300 font-bold shrink-0">
-                                {r.name.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-extrabold text-white text-base">
-                                  {r.name}
-                                </h4>
-                                <span className="text-cyan-400 text-xs">· {r.role} {r.company ? `at ${r.company}` : ""}</span>
-                                {r.videoUrl && (
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1">
-                                    <Video size={10} /> Video Attached
-                                  </span>
-                                )}
-                              </div>
-                              {r.email && <p className="text-xs text-slate-400 font-mono mt-0.5">{r.email}</p>}
-                              {r.feedback && (
-                                <p className="text-xs italic text-slate-300 mt-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
-                                  "{r.feedback}"
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          
-                          <div className="flex items-center gap-2 self-end sm:self-center">
-                            <button
-                              onClick={() => openEditReferenceForm(r)}
-                              className="p-2 text-slate-400 hover:text-cyan-300 hover:bg-slate-800 rounded-lg transition-colors"
-                              title="Edit Review"
-                            >
-                              <Edit2 size={16} />
-                            </button>
-                            <button
-                              onClick={() => r.id && handleDeleteReference(r.id)}
-                              className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg transition-colors"
-                              title="Delete Review"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </>
-              ) : (
-                /* CREATE / EDIT CLIENT REVIEW */
-                <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-2xl space-y-6 animate-fade-in">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-5">
-                    <div>
-                      <h3 className="text-xl font-black text-white flex items-center gap-2">
-                        <Users className="text-cyan-400" size={22} />
-                        {editingReferenceId ? "Edit Client Review" : "Add Client Review & Video"}
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Add client recommendation, avatar picture, star rating, and attach a video URL or upload
-                      </p>
-                    </div>
-                    <button onClick={() => setViewMode("list")} className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800">
-                      <X size={20} />
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleSaveReference} className="space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Client Name *</label>
-                        <input
-                          type="text"
-                          required
-                          value={referenceForm.name}
-                          onChange={(e) => setReferenceForm({ ...referenceForm, name: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                          placeholder="e.g. David Vance"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Role & Company *</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Founder at AppLaunch Studio"
-                          value={referenceForm.role}
-                          onChange={(e) => setReferenceForm({ ...referenceForm, role: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Company Name</label>
-                        <input
-                          type="text"
-                          placeholder="DevsNest LLC"
-                          value={referenceForm.company}
-                          onChange={(e) => setReferenceForm({ ...referenceForm, company: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Rating (1 to 5 Stars)</label>
-                        <select
-                          value={referenceForm.rating || 5}
-                          onChange={(e) => setReferenceForm({ ...referenceForm, rating: Number(e.target.value) })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                        >
-                          <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
-                          <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
-                          <option value={3}>⭐⭐⭐ (3 Stars)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Email Address (Optional)</label>
-                        <input
-                          type="text"
-                          placeholder="alex@company.com"
-                          value={referenceForm.email || ""}
-                          onChange={(e) => setReferenceForm({ ...referenceForm, email: e.target.value })}
-                          className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Client Avatar Upload / URL */}
-                    <div className="p-4 rounded-xl bg-[#090d16] border border-slate-800 space-y-3">
-                      <label className="block text-xs font-mono font-bold text-slate-300 uppercase">
-                        Client Photo / Avatar
-                      </label>
-                      <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors border border-slate-700 shrink-0">
-                          {uploadingReviewAvatar ? (
-                            <>
-                              <Loader2 size={16} className="animate-spin text-cyan-400" />
-                              Uploading...
-                            </>
-                          ) : (
-                            <>
-                              <Upload size={16} className="text-cyan-400" />
-                              Upload Client Photo
-                            </>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            disabled={uploadingReviewAvatar}
-                            onChange={handleReviewAvatarUpload}
-                            className="hidden"
-                          />
-                        </label>
-                        <span className="text-xs text-slate-500 font-mono">OR paste Image URL:</span>
-                        <input
-                          type="url"
-                          value={referenceForm.avatarUrl || ""}
-                          onChange={(e) => setReferenceForm({ ...referenceForm, avatarUrl: e.target.value })}
-                          placeholder="https://images.unsplash.com/..."
-                          className="flex-1 w-full bg-[#0f172a] border border-slate-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Optional Video Review (YouTube or Device Upload) */}
-                    <div className="p-4 rounded-xl bg-[#090d16] border border-slate-800 space-y-3">
-                      <label className="block text-xs font-mono font-bold text-slate-300 uppercase flex items-center gap-2">
-                        <Video size={14} className="text-purple-400" />
-                        Optional Video Review (YouTube Link OR Upload from Device)
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                            YouTube URL / ID:
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="https://www.youtube.com/watch?v=..."
-                            value={referenceForm.videoUrl || ""}
-                            onChange={(e) => setReferenceForm({ ...referenceForm, videoUrl: e.target.value, videoType: "YOUTUBE" })}
-                            className="w-full bg-[#0f172a] border border-slate-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-mono text-slate-400 mb-1">
-                            Upload Video File (MP4/WebM):
-                          </label>
-                          <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors border border-slate-700">
-                            {uploadingReviewVideo ? (
-                              <>
-                                <Loader2 size={16} className="animate-spin text-purple-400" />
-                                Uploading Video...
-                              </>
-                            ) : (
-                              <>
-                                <Upload size={16} className="text-purple-400" />
-                                Choose Video From Device
-                              </>
-                            )}
-                            <input
-                              type="file"
-                              accept="video/*"
-                              disabled={uploadingReviewVideo}
-                              onChange={handleReviewVideoUpload}
-                              className="hidden"
-                            />
-                          </label>
-                        </div>
-                      </div>
-                      {referenceForm.videoUrl && (
-                        <div className="text-xs font-mono text-emerald-400 flex items-center gap-2 pt-1">
-                          <CheckCircle2 size={14} /> Attached Video Source Ready
-                          <button
-                            type="button"
-                            onClick={() => setReferenceForm({ ...referenceForm, videoUrl: "", videoType: "NONE" })}
-                            className="text-rose-400 hover:underline ml-2"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Testimonial / Review Text *</label>
-                      <textarea
-                        required
-                        rows={4}
-                        placeholder="Write the client's detailed feedback, project results, or recommendation..."
-                        value={referenceForm.feedback || ""}
-                        onChange={(e) => setReferenceForm({ ...referenceForm, feedback: e.target.value })}
-                        className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-3 pt-4 border-t border-slate-800">
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="px-7 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-cyan-400/20"
-                      >
-                        {editingReferenceId ? "Save Changes" : "Save"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("list")}
-                        className="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 7: HOBBIES */}
-          {activeTab === "hobbies" && (
-            <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-xl space-y-6">
-              <div>
-                <h3 className="text-lg font-black text-white flex items-center gap-2">
-                  <Heart size={18} className="text-rose-500 fill-rose-500" />
-                  Hobbies & Interests
-                </h3>
-                <p className="text-xs text-slate-400 mt-1">Personal passions displayed on your public profile</p>
-              </div>
-
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  placeholder="e.g. Open Source, Cloud Architecture, Drone Photography..."
-                  value={newHobbyInput}
-                  onChange={(e) => setNewHobbyInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddHobby())}
-                  className="flex-1 bg-[#090d16] border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
-                />
-                <button
-                  onClick={handleAddHobby}
-                  className="px-6 py-3 bg-cyan-400 text-slate-950 font-black rounded-xl text-xs hover:bg-cyan-300 transition-colors shadow-lg shadow-cyan-400/20"
-                >
-                  Add Hobby
-                </button>
-              </div>
-
-              <div className="flex flex-wrap gap-2.5 pt-3">
-                {(profile.hobbies || []).map((h, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-cyan-300 text-xs font-mono font-bold"
-                  >
-                    {h}
-                    <button onClick={() => handleRemoveHobby(h)} className="text-slate-500 hover:text-rose-400 ml-1">
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* TAB 8: PROFILE & SOCIAL LINKS */}
           {activeTab === "links" && (
             <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-xl space-y-6">
@@ -3295,258 +2574,6 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
             </div>
           )}
 
-          {/* TAB: SITE & HERO SETTINGS */}
-          {activeTab === "site" && (
-            <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-xl space-y-6">
-              <div>
-                <h3 className="text-lg font-black text-white">Hero, Metadata, Section Titles &amp; Footer CTA</h3>
-                <p className="text-xs text-slate-400 mt-1">Dynamically control every label, career metric, and banner text across Home, Work, and Footer</p>
-              </div>
-
-              <form onSubmit={handleSaveSiteConfig} className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Header Role Tag</label>
-                    <input
-                      type="text"
-                      value={siteConfig.headerRoleTag}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, headerRoleTag: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Availability Badge</label>
-                    <input
-                      type="text"
-                      value={siteConfig.availabilityText}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, availabilityText: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Current Company / Role Suffix</label>
-                    <input
-                      type="text"
-                      value={siteConfig.roleCompany}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, roleCompany: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Experience</label>
-                    <input
-                      type="text"
-                      value={siteConfig.metaExperience}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, metaExperience: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Domains</label>
-                    <input
-                      type="text"
-                      value={siteConfig.metaDomains}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, metaDomains: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Stack</label>
-                    <input
-                      type="text"
-                      value={siteConfig.metaStack}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, metaStack: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Meta: Based In</label>
-                    <input
-                      type="text"
-                      value={siteConfig.metaLocation}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, metaLocation: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <label className="block text-xs font-mono font-bold text-cyan-400 uppercase">4 Hero Metric Cards</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {siteConfig.heroMetrics.map((m, idx) => (
-                      <div key={idx} className="p-4 rounded-xl bg-[#090d16] border border-slate-800 space-y-2.5">
-                        <input
-                          type="text"
-                          value={m.value}
-                          placeholder="5+ Years"
-                          onChange={(e) => {
-                            const next = [...siteConfig.heroMetrics];
-                            next[idx] = { ...next[idx], value: e.target.value };
-                            setSiteConfig({ ...siteConfig, heroMetrics: next });
-                          }}
-                          className="w-full bg-[#0f172a] border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-cyan-400"
-                        />
-                        <input
-                          type="text"
-                          value={m.caption}
-                          placeholder="production engineering"
-                          onChange={(e) => {
-                            const next = [...siteConfig.heroMetrics];
-                            next[idx] = { ...next[idx], caption: e.target.value };
-                            setSiteConfig({ ...siteConfig, heroMetrics: next });
-                          }}
-                          className="w-full bg-[#0f172a] border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Career Arc Section Heading</label>
-                    <input
-                      type="text"
-                      value={siteConfig.careerTitle}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, careerTitle: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Selected Work Heading</label>
-                    <input
-                      type="text"
-                      value={siteConfig.workTitle}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, workTitle: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Footer CTA Title</label>
-                    <input
-                      type="text"
-                      value={siteConfig.ctaTitle}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, ctaTitle: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">Footer CTA Subtitle</label>
-                    <input
-                      type="text"
-                      value={siteConfig.ctaSubtitle}
-                      onChange={(e) => setSiteConfig({ ...siteConfig, ctaSubtitle: e.target.value })}
-                      className="w-full bg-[#090d16] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-7 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-cyan-400/20"
-                >
-                  Save Site Configuration
-                </button>
-              </form>
-            </div>
-          )}
-
-          {/* TAB: SKILLS MATRIX */}
-          {activeTab === "skills" && (
-            <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-xl space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-lg font-black text-white">Skills Matrix &amp; Categories</h3>
-                  <p className="text-xs text-slate-400 mt-1">Manage skill groups displayed on Home and Resume pages</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSkillGroups([
-                      ...skillGroups,
-                      { id: `skill-${Date.now()}`, title: "New Category", description: "Core tools & frameworks.", items: ["Flutter"] },
-                    ])
-                  }
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs"
-                >
-                  <Plus size={15} /> Add Skill Group
-                </button>
-              </div>
-
-              <form onSubmit={handleSaveSkillGroups} className="space-y-4">
-                {skillGroups.map((group, gIdx) => (
-                  <div key={group.id || gIdx} className="p-5 rounded-2xl bg-[#090d16] border border-slate-800 space-y-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
-                        <div>
-                          <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Category Title</label>
-                          <input
-                            type="text"
-                            value={group.title}
-                            onChange={(e) => {
-                              const next = [...skillGroups];
-                              next[gIdx] = { ...next[gIdx], title: e.target.value };
-                              setSkillGroups(next);
-                            }}
-                            className="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Short Description</label>
-                          <input
-                            type="text"
-                            value={group.description}
-                            onChange={(e) => {
-                              const next = [...skillGroups];
-                              next[gIdx] = { ...next[gIdx], description: e.target.value };
-                              setSkillGroups(next);
-                            }}
-                            className="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
-                          />
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setSkillGroups(skillGroups.filter((_, i) => i !== gIdx))}
-                        className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-mono text-slate-400 uppercase mb-1">Skills (Comma-Separated)</label>
-                      <input
-                        type="text"
-                        value={group.items.join(", ")}
-                        onChange={(e) => {
-                          const next = [...skillGroups];
-                          next[gIdx] = {
-                            ...next[gIdx],
-                            items: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
-                          };
-                          setSkillGroups(next);
-                        }}
-                        className="w-full bg-[#0f172a] border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono focus:outline-none focus:border-cyan-400"
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-7 py-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black rounded-xl text-xs transition-all shadow-lg shadow-cyan-400/20"
-                >
-                  Save Skills Matrix
-                </button>
-              </form>
-            </div>
-          )}
-
           {/* TAB: ACHIEVEMENTS & CERTIFICATES */}
           {activeTab === "achievements" && (
             <div className="space-y-6">
@@ -3841,43 +2868,7 @@ export default function AdminDashboard({ onClose }: AdminDashboardProps) {
             </div>
           )}
 
-          {/* TAB 9: INBOX */}
-          {activeTab === "messages" && (
-            <div className="bg-[#0f172a] border border-slate-800/80 rounded-2xl p-8 shadow-xl space-y-5">
-              <div>
-                <h3 className="text-lg font-black text-white">Client & Recruiter Inquiries</h3>
-                <p className="text-xs text-slate-400 mt-1">Real-time incoming submissions from the portfolio contact form</p>
-              </div>
-
-              {messages.length === 0 ? (
-                <div className="p-12 text-center text-slate-500 bg-[#090d16] rounded-2xl border border-slate-800">
-                  Inbox is currently empty.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {messages.map((m) => (
-                    <div key={m.id} className="p-5 rounded-2xl border border-slate-800 bg-[#090d16] flex justify-between items-start">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-white text-sm">{m.name}</span>
-                          <span className="text-cyan-400 text-xs font-mono">({m.email})</span>
-                        </div>
-                        <p className="text-xs text-slate-300 mt-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800/80 leading-relaxed">
-                          {m.message}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[10px] text-slate-500 font-mono">{new Date(m.createdAt).toLocaleString()}</span>
-                        <button onClick={() => handleDeleteMessage(m.id)} className="text-slate-500 hover:text-rose-400 p-1">
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          </div>
         </main>
       </div>
 

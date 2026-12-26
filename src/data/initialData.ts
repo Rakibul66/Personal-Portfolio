@@ -29,7 +29,7 @@ export const initialProfile: ProfileData = {
   name: portfolioConfig.fullName || "MD. Rakibul Hasan",
   title: portfolioConfig.title || "Flutter & Native Android Expert",
   headline: portfolioConfig.description || "Engineering scalable mobile ecosystems and premium digital products.",
-  bio: "CEO at Bponi. Over 5+ years specializing in cross-platform mobile architecture with Flutter, native Android (Kotlin), scalable backend services, and telecommunications engineering.",
+  bio: "Over 5+ years specializing in cross-platform mobile architecture with Flutter, native Android (Kotlin), scalable backend services, and telecommunications engineering.",
   avatarUrl: portraitImg,
   resumeUrl: "",
   githubUrl: "https://github.com/Rakibul66",
@@ -218,7 +218,7 @@ export const initialReferences: ReferenceData[] = [
 export const initialSiteConfig: SiteConfigData = {
   headerRoleTag: "mobile architect",
   availabilityText: "Open to opportunities",
-  roleCompany: "CEO at Bponi",
+  roleCompany: "",
   metaExperience: "5+ years",
   metaDomains: "Fintech · Media · SaaS",
   metaStack: "Flutter · Kotlin · SwiftUI · NestJS",
@@ -250,27 +250,5 @@ export const initialSkillGroups: SkillGroupData[] = skillGroups.map((group, idx)
   order: idx,
 }));
 
-export const initialAchievements: AchievementData[] = [
-  {
-    id: "ach-ruet-honors",
-    title: "B.Sc. First Class Honors with Distinction",
-    issuer: "Rajshahi University of Engineering & Technology (RUET)",
-    date: "2021",
-    credentialId: "ETE-RUET-2021",
-    category: "Academic Distinction",
-    description:
-      "Graduated with First Class Honors (CGPA 3.85 / 4.00) in Electronics & Telecommunication Engineering, focusing on embedded communication systems and mobile software engineering.",
-    order: 0,
-  },
-  {
-    id: "ach-marketplace-142",
-    title: "142+ Verified Global Product Deliveries",
-    issuer: "Fiverr, Upwork & Direct Enterprise Clients",
-    date: "2024",
-    category: "Engineering Milestone",
-    description:
-      "Designed, shipped, and maintained production Flutter, native Android, and iOS applications serving clients across 30+ countries with consistent 5-star client satisfaction.",
-    order: 1,
-  },
-];
+export const initialAchievements: AchievementData[] = [];
 

@@ -232,13 +232,13 @@ export default function ProjectsPage() {
                   key={project.id || project.title}
                   className="group rounded-2xl border border-white/[0.08] bg-[#181c22] overflow-hidden flex flex-col justify-between hover:border-[#b4c6ff]/35 transition-colors"
                 >
-                  <Link to={projectUrl} className="block">
-                    <div className="aspect-[16/9] w-full overflow-hidden bg-[#121518] border-b border-white/[0.06]">
+                  <Link to={projectUrl} className="block p-2.5 pb-0">
+                    <div className="aspect-[16/10] w-full rounded-xl overflow-hidden bg-[#0d1014] border border-white/[0.06] flex items-center justify-center p-2">
                       <img
                         src={coverImg}
                         alt={project.title}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                         onError={(e) => {
                           const img = e.target as HTMLImageElement;
                           if (!img.dataset.fallbackApplied) {
